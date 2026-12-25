@@ -1,9 +1,16 @@
 "use client";
 
-import { createContext, useContext, Dispatch, SetStateAction } from "react";
+import {
+  createContext,
+  useContext,
+  Dispatch,
+  RefObject,
+  SetStateAction,
+} from "react";
 import { MusicManager, EqSettings } from "@/lib/music-manager";
 import { QueueItem } from "@/lib/queue-manager";
 import { VisualizerMode } from "@/components/music-visualizer";
+import { DurationControl } from "@/components/control/timeline";
 
 export interface MusicPlayerContextValue {
   musicManager: MusicManager | null;
@@ -12,6 +19,9 @@ export interface MusicPlayerContextValue {
   loading: boolean;
   error: string | null;
   currentSong: QueueItem | undefined;
+  paused: boolean;
+  gradientColors: [string, string, string];
+  overlayTimelineRef: RefObject<DurationControl | undefined>;
 
   visualizerMode: VisualizerMode;
   setVisualizerMode: (mode: VisualizerMode) => void;

@@ -1,34 +1,23 @@
 "use client";
 
-import { AnimatePresence, m } from "framer-motion";
-import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { useMusicPlayer } from "@/lib/player-context";
 import { SongDisplay, SongDisplaySkeleton } from "@/components/song-display";
 import { Timeline, DurationControl } from "@/components/control/timeline";
-import { LyricsPanel } from "@/components/control/lyrics";
 import { RefObject } from "react";
 
 interface SongInfoPanelProps {
   timelineRef: RefObject<DurationControl | undefined>;
   onOpenArtist?: (artistId: string) => void;
+  onOpenLyrics?: () => void;
 }
 
 export function SongInfoPanel({
   timelineRef,
   onOpenArtist,
+  onOpenLyrics,
 }: SongInfoPanelProps) {
   const { musicManager, loading, error, currentSong } = useMusicPlayer();
-  const [showLyrics, setShowLyrics] = useState(false);
-  const [songInfo, setSongInfo] = useState<{ id?: string; changed: boolean }>({
-    id: currentSong?.id,
-    changed: false,
-  });
-
-  if (currentSong?.id !== songInfo.id) {
-    setSongInfo({ id: currentSong?.id, changed: true });
-  }
-
-  const songChanged = songInfo.changed;
 
   return (
     <div className="w-full max-w-125 mt-6">
@@ -51,36 +40,14 @@ export function SongInfoPanel({
 
         {currentSong && (
           <button
-            onClick={() => {
-              setShowLyrics((v) => !v);
-              setSongInfo((s) => ({ ...s, changed: false }));
-            }}
-            aria-pressed={showLyrics}
-            className="mt-4 shrink-0 rounded-md bg-purple-200/10 px-2.5 py-1.5 text-[11px] font-medium text-purple-200 transition-colors hover:bg-purple-200/20 cursor-pointer"
+            type="button"
+            onClick={() => onOpenLyrics?.()}
+            className="mt-4 shrink-0 cursor-pointer rounded-md bg-purple-200/10 px-2.5 py-1.5 text-[11px] font-medium text-purple-200 transition-colors hover:bg-purple-200/20"
           >
-            {showLyrics ? "Hide Lyrics" : "Lyrics"}
+            Lyrics
           </button>
         )}
       </div>
-
-      <AnimatePresence mode="wait">
-        {showLyrics && currentSong && (
-          <m.div
-            key={currentSong.id}
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{
-              duration: 0.2,
-              ease: "easeOut",
-              delay: songChanged ? 0.35 : 0,
-            }}
-            className="overflow-hidden"
-          >
-            <LyricsPanel song={currentSong} />
-          </m.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

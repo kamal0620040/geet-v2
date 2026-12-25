@@ -6,9 +6,11 @@ export type DurationControl = (percent: number) => void;
 export function Timeline({
   musicManager,
   durationRef,
+  className,
 }: {
   musicManager?: MusicManager;
   durationRef: RefObject<DurationControl | undefined>;
+  className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -27,6 +29,15 @@ export function Timeline({
 
       setTimeline(percent);
     };
+
+    const duration = musicManager.getDuration();
+    if (Number.isFinite(duration) && duration > 0) {
+      const initial = Math.min(
+        100,
+        Math.max(0, (musicManager.getTime() / duration) * 100),
+      );
+      setTimeline(initial);
+    }
 
     const getPercent = (x: number) => {
       const bound = container.getBoundingClientRect();
@@ -80,7 +91,9 @@ export function Timeline({
   return (
     <div
       ref={containerRef}
-      className="h-2 border border-purple-100/30 cursor-pointer"
+      className={
+        className ?? "h-2 border border-purple-100/30 cursor-pointer"
+      }
     >
       <div ref={timelineRef} className="w-0 h-full bg-purple-100" />
     </div>

@@ -22,6 +22,7 @@ const LEGACY_VISUALIZER_KEY = "neon_wave_vis_mode";
 
 export function useMusicPlayerState() {
   const timelineRef = useRef<DurationControl | undefined>(undefined);
+  const overlayTimelineRef = useRef<DurationControl | undefined>(undefined);
   const timeLabelRef = useRef<HTMLParagraphElement>(null);
 
   const [currentIndex, setCurrentIndex] = useState("-1");
@@ -71,7 +72,9 @@ export function useMusicPlayerState() {
         if (timeLabelRef.current) {
           timeLabelRef.current.innerText = formatSeconds(currentTime);
         }
-        timelineRef.current?.((currentTime / duration) * 100);
+        const percent = (currentTime / duration) * 100;
+        timelineRef.current?.(percent);
+        overlayTimelineRef.current?.(percent);
       },
       onNext: (song) => {
         setCurrentIndex(song?.id ?? "-1");
@@ -224,6 +227,7 @@ export function useMusicPlayerState() {
 
   return {
     timelineRef,
+    overlayTimelineRef,
     timeLabelRef,
     paused,
     musicManager,

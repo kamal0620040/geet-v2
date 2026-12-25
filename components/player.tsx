@@ -1,7 +1,7 @@
 "use client";
 
-import { LazyMotion, domMax, m } from "framer-motion";
-import { useState } from "react";
+import { AnimatePresence, LazyMotion, domMax, m } from "framer-motion";
+import { useCallback, useState } from "react";
 import { MusicPlayerProvider } from "@/lib/player-context";
 import { useMusicPlayerState } from "@/hooks/use-music-player-state";
 import { AnimatedTitle } from "@/components/animated-title";
@@ -12,11 +12,13 @@ import { FileDropzone } from "@/components/control/file-dropzone";
 import { PageTitle } from "@/components/page-title";
 import { Menu } from "@/components/menu";
 import { ArtistOverlay } from "@/components/artist-overlay";
+import { LyricsOverlay } from "@/components/lyrics/lyrics-overlay";
 
 export default function MusicPlayer() {
   const {
     timeLabelRef,
     timelineRef,
+    overlayTimelineRef,
     paused,
     musicManager,
     songs,
@@ -38,6 +40,9 @@ export default function MusicPlayer() {
     handleCanvasClick,
   } = useMusicPlayerState();
   const [artistId, setArtistId] = useState<string | null>(null);
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const openLyrics = useCallback(() => setLyricsOpen(true), []);
+  const closeLyrics = useCallback(() => setLyricsOpen(false), []);
 
   return (
     <LazyMotion features={domMax}>
@@ -49,6 +54,9 @@ export default function MusicPlayer() {
         loading,
         error,
         currentSong,
+        paused,
+        gradientColors,
+        overlayTimelineRef,
         visualizerMode,
         setVisualizerMode,
         eq,
@@ -75,6 +83,7 @@ export default function MusicPlayer() {
         <SongInfoPanel
           timelineRef={timelineRef}
           onOpenArtist={setArtistId}
+          onOpenLyrics={openLyrics}
         />
 
         <div className="flex flex-row gap-4 mt-auto items-end justify-center md:justify-between">
@@ -89,6 +98,15 @@ export default function MusicPlayer() {
         artistId={artistId}
         onClose={() => setArtistId(null)}
       />
+      <AnimatePresence>
+        {lyricsOpen && currentSong ? (
+          <LyricsOverlay
+            key="lyrics-overlay"
+            song={currentSong}
+            onClose={closeLyrics}
+          />
+        ) : null}
+      </AnimatePresence>
       </MusicPlayerProvider>
     </LazyMotion>
   );

@@ -17,6 +17,13 @@ import { m, AnimatePresence } from "framer-motion";
 
 type MenuTab = "tracks" | "favorites" | "playlists" | "settings";
 
+const TABS: { id: MenuTab; label: string }[] = [
+  { id: "tracks", label: "Tracks" },
+  { id: "favorites", label: "Favorites" },
+  { id: "playlists", label: "Playlists" },
+  { id: "settings", label: "Settings" },
+];
+
 export function Menu() {
   const { musicManager, favoriteSongs } = useMusicPlayer();
   const [activeTab, setActiveTab] = useState<MenuTab>("tracks");
@@ -48,78 +55,55 @@ export function Menu() {
       </PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2rem)] max-w-80 p-3 overflow-hidden">
         {/* Navigation Tabs */}
-        <div className="flex flex-row gap-1 bg-purple-200/10 p-1 rounded-lg mb-3">
-          <button
-            onClick={() => setActiveTab("tracks")}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              activeTab === "tracks"
-                ? "bg-purple-500/40 text-purple-100 shadow-sm"
-                : "text-purple-200/60 hover:text-purple-200"
-            }`}
-          >
-            Tracks
-          </button>
-          <button
-            onClick={() => setActiveTab("favorites")}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1 cursor-pointer ${
-              activeTab === "favorites"
-                ? "bg-purple-500/40 text-purple-100 shadow-sm"
-                : "text-purple-200/60 hover:text-purple-200"
-            }`}
-          >
-            Favorites
-            {favoriteSongs.length > 0 && (
-              <span className="text-[10px] bg-pink-500/40 px-1.5 py-0.2 rounded-full font-bold">
-                {favoriteSongs.length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab("playlists")}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              activeTab === "playlists"
-                ? "bg-purple-500/40 text-purple-100 shadow-sm"
-                : "text-purple-200/60 hover:text-purple-200"
-            }`}
-          >
-            Playlists
-          </button>
-          <button
-            onClick={() => setActiveTab("settings")}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-              activeTab === "settings"
-                ? "bg-purple-500/40 text-purple-100 shadow-sm"
-                : "text-purple-200/60 hover:text-purple-200"
-            }`}
-          >
-            Settings
-          </button>
+        <div className="mb-3 flex flex-row items-center justify-between gap-0.5 rounded-xl bg-purple-200/10 p-1">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-purple-100/70 ${
+                activeTab === tab.id
+                  ? "bg-purple-500/45 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_6px_rgba(0,0,0,0.2)]"
+                  : "text-purple-200/65 hover:bg-purple-200/10 hover:text-purple-100"
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.id === "favorites" && favoriteSongs.length > 0 && (
+                <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-pink-500/45 px-1 text-[10px] leading-none font-bold text-pink-50 tabular-nums">
+                  {favoriteSongs.length}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
-        {/* Animated Height Container */}
-        <m.div
-          layout
-          transition={{
-            type: "spring",
-            stiffness: 400,
-            damping: 30,
-          }}
-        >
-          <AnimatePresence mode="wait">
-            <m.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
-            >
-              {activeTab === "tracks" && <SongSearch />}
-              {activeTab === "favorites" && <FavoritesList />}
-              {activeTab === "playlists" && <PlaylistSearch />}
-              {activeTab === "settings" && <Equalizer />}
-            </m.div>
-          </AnimatePresence>
-        </m.div>
+        {/* Stable content area: keeps the popover from jumping between tabs */}
+        <div data-tab-panel className="min-h-[21rem]">
+          <m.div
+            layout
+            transition={{
+              type: "spring",
+              stiffness: 400,
+              damping: 30,
+            }}
+          >
+            <AnimatePresence mode="wait">
+              <m.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.15 }}
+              >
+                {activeTab === "tracks" && <SongSearch />}
+                {activeTab === "favorites" && <FavoritesList />}
+                {activeTab === "playlists" && <PlaylistSearch />}
+                {activeTab === "settings" && <Equalizer />}
+              </m.div>
+            </AnimatePresence>
+          </m.div>
+        </div>
 
         {/* Persistent Bottom Time Controls */}
         <div className="border-t border-purple-200/10 pt-2 mt-3 flex justify-between items-center">
