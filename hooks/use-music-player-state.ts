@@ -1,15 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState, MouseEvent } from "react";
-import { createMusicManager, MusicManager, EqSettings } from "@/lib/music-manager";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { z } from "zod";
+import {
+  createMusicManager,
+  type MusicManager,
+  type EqSettings,
+} from "@/lib/music-manager";
 import { createShortcutManager } from "@/lib/shortcut-manager";
 import { formatSeconds } from "@/lib/format";
-import { QueueItem } from "@/lib/queue-manager";
+import type { QueueItem } from "@/lib/queue-manager";
 import { searchSongs, getSongSuggestions, DEFAULT_QUERY } from "@/lib/song-api";
-import { DurationControl } from "@/components/control/timeline";
-import { setupMediaSession, updateMediaSessionMetadata } from "@/lib/media-session";
-import { VisualizerMode } from "@/components/music-visualizer";
-import { extractColorsFromSong, generatePaletteFromSeed } from "@/lib/color-extractor";
+import type { DurationControl } from "@/components/control/timeline";
+import {
+  setupMediaSession,
+  updateMediaSessionMetadata,
+} from "@/lib/media-session";
+import type { VisualizerMode } from "@/components/music-visualizer";
+import {
+  extractColorsFromSong,
+  generatePaletteFromSeed,
+} from "@/lib/color-extractor";
+import { songSchema } from "@/lib/schemas";
+import { getLastImageUrl } from "@/lib/utils";
+
+const favoritesSchema = z.array(songSchema);
 
 function isVisualizerMode(value: string | null): value is VisualizerMode {
   return value === "spectrum" || value === "waveform" || value === "radial";
@@ -25,9 +40,9 @@ export function useMusicPlayerState() {
   const overlayTimelineRef = useRef<DurationControl | undefined>(undefined);
   const timeLabelRef = useRef<HTMLParagraphElement>(null);
 
-  const [currentIndex, setCurrentIndex] = useState("-1");
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const [paused, setPaused] = useState(true);
-  const [musicManager, setMusicManager] = useState<MusicManager>();
+  const [musicManager, setMusicManager] = useState<MusicManager | null>(null);
   const [songs, setSongs] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +65,12 @@ export function useMusicPlayerState() {
         localStorage.getItem(LEGACY_FAVORITES_KEY);
       if (savedFavs) {
         try {
-          const parsed = JSON.parse(savedFavs);
-          if (Array.isArray(parsed)) setFavoriteSongs(parsed);
-        } catch {}
+          const rawFavorites: unknown = JSON.parse(savedFavs);
+          const parsed = favoritesSchema.safeParse(rawFavorites);
+          if (parsed.success) setFavoriteSongs(parsed.data);
+        } catch {
+          // ignore corrupted local favorites
+        }
       }
       const savedMode =
         localStorage.getItem(VISUALIZER_KEY) ??
@@ -77,7 +95,7 @@ export function useMusicPlayerState() {
         overlayTimelineRef.current?.(percent);
       },
       onNext: (song) => {
-        setCurrentIndex(song?.id ?? "-1");
+        setCurrentSongId(song?.id ?? null);
         updateMediaSessionMetadata(song);
       },
     });
@@ -113,15 +131,22 @@ export function useMusicPlayerState() {
   }, []);
 
   const currentSong = musicManager?.queueManager.songs.find(
-    (song) => song.id === currentIndex,
+    (song) => song.id === currentSongId,
   );
 
   useEffect(() => {
     if (!currentSong) return;
-    const coverUrl = currentSong.image?.[currentSong.image.length - 1]?.url;
-    extractColorsFromSong(coverUrl, currentSong.id || currentSong.name).then((colors) => {
-      setGradientColors(colors);
+    let cancelled = false;
+    const coverUrl = getLastImageUrl(currentSong.image);
+    extractColorsFromSong(
+      coverUrl,
+      currentSong.id || currentSong.name,
+    ).then((colors) => {
+      if (!cancelled) setGradientColors(colors);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [currentSong]);
 
   const handleSetEq = (newEq: EqSettings) => {
@@ -129,18 +154,18 @@ export function useMusicPlayerState() {
     musicManager?.setEq(newEq.bass, newEq.mid, newEq.treble);
   };
 
-  useEffect(() => {
-    if (globalThis.window !== undefined) {
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteSongs));
-    }
-  }, [favoriteSongs]);
-
   const handleSetVisualizerMode = (mode: VisualizerMode) => {
     setVisualizerMode(mode);
     if (globalThis.window !== undefined) {
       localStorage.setItem(VISUALIZER_KEY, mode);
     }
   };
+
+  useEffect(() => {
+    if (globalThis.window !== undefined) {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteSongs));
+    }
+  }, [favoriteSongs]);
 
   const toggleFavorite = (song: QueueItem) => {
     setFavoriteSongs((prev) => {
@@ -164,7 +189,7 @@ export function useMusicPlayerState() {
 
       if (!radioActiveRef.current) return;
 
-      const queue = [song, ...suggestions.filter((s) => s.id !== song.id)];
+      const queue = [song, ...suggestions.filter((item) => item.id !== song.id)];
       musicManager.queueManager.setSongs(queue);
       setSongs(queue);
       musicManager.queueManager.setIndex(song.id);

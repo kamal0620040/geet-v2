@@ -48,7 +48,7 @@ export default function MusicPlayer() {
     <LazyMotion features={domMax}>
       <MusicPlayerProvider
       value={{
-        musicManager: musicManager ?? null,
+        musicManager,
         songs,
         setSongs,
         loading,
@@ -88,10 +88,16 @@ export default function MusicPlayer() {
 
         <div className="flex flex-row gap-4 mt-auto items-end justify-center md:justify-between">
           {musicManager && <Menu />}
-          <PlayerVisualizer timeLabelRef={timeLabelRef} />
+          <PlayerVisualizer
+            timeLabelRef={timeLabelRef}
+            active={!paused && !lyricsOpen}
+          />
         </div>
 
-        <DynamicBackground gradientColors={gradientColors} />
+        <DynamicBackground
+          gradientColors={gradientColors}
+          active={!lyricsOpen}
+        />
       </m.main>
 
       <ArtistOverlay

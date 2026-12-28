@@ -1,8 +1,8 @@
-import { Song } from "@/music/data";
+import type { Song } from "@/lib/schemas";
 import {
   createQueueManager,
-  QueueItem,
-  QueueManager,
+  type QueueItem,
+  type QueueManager,
 } from "@/lib/queue-manager";
 
 export interface EqSettings {
@@ -35,9 +35,7 @@ export interface MusicManagerOptions {
   onTimeUpdate?: (currentTime: number, duration: number) => void;
 }
 
-export function createMusicManager({
-  ...options
-}: MusicManagerOptions): MusicManager {
+export function createMusicManager(options: MusicManagerOptions): MusicManager {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   const audio = new Audio();
@@ -75,7 +73,7 @@ export function createMusicManager({
   const queueManager = createQueueManager({
     onUpdate: (song) => {
       if (song) manager.setPlaying(song);
-      options?.onNext?.(song);
+      options.onNext?.(song);
       options.onTimeUpdate?.(0, 0);
     },
   });
@@ -109,7 +107,7 @@ export function createMusicManager({
       audio.currentTime = time;
     },
     isPaused(): boolean {
-      return context.state === "suspended" || (audio != null && audio.paused);
+      return context.state === "suspended" || audio.paused;
     },
     async play() {
       shouldPlay = true;
@@ -134,9 +132,9 @@ export function createMusicManager({
     },
     setPlaying(song) {
       const source = [...song.downloadUrl].sort(
-        (a, b) => parseInt(b.quality) - parseInt(a.quality),
+        (a, b) => Number.parseInt(b.quality, 10) - Number.parseInt(a.quality, 10),
       )[0];
-      audio.src = source?.url ?? "";
+      audio.src = source ? source.url : "";
 
       if (shouldPlay) {
         void this.play();

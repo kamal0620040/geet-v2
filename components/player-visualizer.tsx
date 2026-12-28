@@ -1,14 +1,18 @@
 "use client";
 
-import { RefObject } from "react";
+import type { RefObject } from "react";
 import { MusicVisualizer } from "@/components/music-visualizer";
 import { useMusicPlayer } from "@/lib/player-context";
 
 interface PlayerVisualizerProps {
   timeLabelRef: RefObject<HTMLParagraphElement | null>;
+  active: boolean;
 }
 
-export function PlayerVisualizer({ timeLabelRef }: PlayerVisualizerProps) {
+export function PlayerVisualizer({
+  timeLabelRef,
+  active,
+}: PlayerVisualizerProps) {
   const { musicManager, visualizerMode } = useMusicPlayer();
 
   return (
@@ -20,6 +24,7 @@ export function PlayerVisualizer({ timeLabelRef }: PlayerVisualizerProps) {
           mode={visualizerMode}
           barWidth={2}
           gap={6}
+          active={active}
         />
       )}
       {/* Direct DOM ref write from onTimeUpdate bypasses React re-renders */}

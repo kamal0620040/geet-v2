@@ -47,7 +47,7 @@ export const songSchema = z.object({
 
 export const songLyricsSchema = z.object({
   lyrics: z.string(),
-  snippet: z.string().nullable(),
+  snippet: z.string(),
 });
 
 export const artistDetailSchema = z.object({
@@ -60,14 +60,7 @@ export const artistDetailSchema = z.object({
   topSongs: z.array(songSchema),
 });
 
-export const playlistArtistSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  role: z.string(),
-  image: z.array(imageSchema),
-  type: z.string(),
-  url: z.string(),
-});
+export const playlistArtistSchema = artistSchema;
 
 export const playlistCatalogItemSchema = z.object({
   id: z.string(),
@@ -75,7 +68,7 @@ export const playlistCatalogItemSchema = z.object({
   type: z.string(),
   image: z.array(imageSchema),
   url: z.string(),
-  songCount: z.number().nullable(),
+  songCount: z.number(),
   language: z.string(),
   explicitContent: z.boolean(),
 });
@@ -83,15 +76,25 @@ export const playlistCatalogItemSchema = z.object({
 export const playlistDetailSchema = z.object({
   id: z.string(),
   name: z.string(),
-  description: z.string().nullable(),
+  description: z.string(),
   year: z.number().nullable(),
   type: z.string(),
   playCount: z.number().nullable(),
   language: z.string(),
   explicitContent: z.boolean(),
-  songCount: z.number().nullable(),
+  songCount: z.number(),
   url: z.string(),
   image: z.array(imageSchema),
-  songs: z.array(songSchema).nullable(),
-  artists: z.array(playlistArtistSchema).nullable(),
+  songs: z.array(songSchema),
+  artists: z.array(playlistArtistSchema),
 });
+
+export type ImageLink = z.infer<typeof imageSchema>;
+export type Artist = z.infer<typeof artistSchema>;
+export type Album = z.infer<typeof albumSchema>;
+export type Song = z.infer<typeof songSchema>;
+export type SongLyrics = z.infer<typeof songLyricsSchema>;
+export type ArtistDetail = z.infer<typeof artistDetailSchema>;
+export type PlaylistArtist = z.infer<typeof playlistArtistSchema>;
+export type PlaylistCatalogItem = z.infer<typeof playlistCatalogItemSchema>;
+export type PlaylistDetail = z.infer<typeof playlistDetailSchema>;

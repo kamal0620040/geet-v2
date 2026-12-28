@@ -6,6 +6,7 @@ export type VisualizerMode = "spectrum" | "waveform" | "radial";
 export interface Props {
   analyser: AnalyserNode;
   mode?: VisualizerMode;
+  active?: boolean;
 
   width?: number;
   height?: number;
@@ -22,6 +23,7 @@ export interface Props {
 export function MusicVisualizer({
   analyser,
   mode = "spectrum",
+  active = true,
   width = 500,
   height = 150,
   barWidth = 2,
@@ -31,7 +33,6 @@ export function MusicVisualizer({
   className,
 }: Props): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const frameRef = useRef<number>(0);
 
   const processAudioData = useCallback(
     (data: Uint8Array) => {
@@ -56,13 +57,16 @@ export function MusicVisualizer({
   );
 
   useEffect(() => {
-    if (analyser.context.state === "closed") {
+    if (!active || analyser.context.state === "closed") {
       return;
     }
 
     const data = new Uint8Array(analyser.frequencyBinCount);
+    let frame = 0;
+    let running = false;
 
     const render = () => {
+      if (!running) return;
       if (mode === "waveform") {
         analyser.getByteTimeDomainData(data);
       } else {
@@ -70,15 +74,33 @@ export function MusicVisualizer({
       }
 
       processAudioData(data);
-      frameRef.current = requestAnimationFrame(render);
+      frame = requestAnimationFrame(render);
     };
 
-    render();
+    const start = () => {
+      if (running || document.hidden) return;
+      running = true;
+      frame = requestAnimationFrame(render);
+    };
+
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(frame);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    start();
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      cancelAnimationFrame(frameRef.current);
+      stop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [analyser, mode, processAudioData]);
+  }, [active, analyser, mode, processAudioData]);
 
   return (
     <canvas

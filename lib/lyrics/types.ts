@@ -1,34 +1,53 @@
-export type LyricsTier = "word" | "line" | "plain";
-
 export type LyricWord = {
   text: string;
   startMs: number;
   endMs: number;
   /** true when timing was estimated from a line-synced source */
-  estimated?: boolean;
+  estimated: boolean;
 };
 
-export type LyricLine = {
+export type TimedLyricLine = {
   id: string;
   text: string;
   startMs: number;
   endMs: number;
   words: LyricWord[];
   /** duet: lines sung by the non-primary singer align to the end */
-  oppositeTurn?: boolean;
-  /** smaller background-vocal line shown under the main line */
-  backgroundText?: string;
+  oppositeTurn: boolean;
+  /** smaller background-vocal line, empty when absent */
+  backgroundText: string;
 };
 
-export type SyncedLyrics = {
-  tier: LyricsTier;
-  lines: LyricLine[];
+export type PlainLyricLine = {
+  id: string;
+  text: string;
+};
+
+type LyricsAttribution = {
   /** human readable attribution, shown in the footer */
   source: string;
-  songwriters?: string;
+  /** empty when unavailable */
+  songwriters: string;
 };
 
-export type LyricsResult = SyncedLyrics | null;
+export type WordSyncedLyrics = LyricsAttribution & {
+  tier: "word";
+  lines: TimedLyricLine[];
+};
+
+export type LineSyncedLyrics = LyricsAttribution & {
+  tier: "line";
+  lines: TimedLyricLine[];
+};
+
+export type SyncedLyrics = WordSyncedLyrics | LineSyncedLyrics;
+
+export type PlainLyrics = LyricsAttribution & {
+  tier: "plain";
+  lines: PlainLyricLine[];
+};
+
+export type ResolvedLyrics = SyncedLyrics | PlainLyrics;
 
 export type LyricsQuerySong = {
   id: string;

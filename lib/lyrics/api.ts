@@ -1,18 +1,14 @@
-import { resolveLyricsResponseSchema } from "@/lib/lyrics/schemas";
-import { SyncedLyrics } from "@/lib/lyrics/types";
-
-export type LyricsFetchQuery = {
-  title: string;
-  duration: number;
-  artists: string[];
-  lyricsId: string | null;
-  hasLyrics: boolean;
-};
+import { fetchApiEnvelope } from "@/lib/api-client";
+import {
+  resolveLyricsResponseSchema,
+  type ResolveLyricsQuery,
+} from "@/lib/lyrics/schemas";
+import type { ResolvedLyrics } from "@/lib/lyrics/types";
 
 export async function fetchLyrics(
-  query: LyricsFetchQuery,
+  query: ResolveLyricsQuery,
   signal: AbortSignal,
-): Promise<SyncedLyrics | null> {
+): Promise<ResolvedLyrics | null> {
   const params = new URLSearchParams();
   params.set("title", query.title);
   params.set("duration", String(query.duration));
@@ -20,16 +16,10 @@ export async function fetchLyrics(
   if (query.lyricsId) params.set("lyricsId", query.lyricsId);
   params.set("hasLyrics", String(query.hasLyrics));
 
-  const response = await fetch(`/api/lyrics/resolve?${params.toString()}`, {
+  return fetchApiEnvelope({
+    url: `/api/lyrics/resolve?${params.toString()}`,
+    schema: resolveLyricsResponseSchema,
+    label: "lyrics",
     signal,
   });
-  if (!response.ok) {
-    throw new Error(`Failed to resolve lyrics: ${response.status}`);
-  }
-
-  const parsed = resolveLyricsResponseSchema.safeParse(await response.json());
-  if (!parsed.success) {
-    throw new Error("Failed to resolve lyrics");
-  }
-  return parsed.data.data;
 }

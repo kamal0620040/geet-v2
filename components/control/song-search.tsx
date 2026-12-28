@@ -17,10 +17,7 @@ export function SongSearch() {
 
     setSearching(true);
     try {
-      const [found] = await Promise.all([
-        searchSongs(q),
-        new Promise((resolve) => setTimeout(resolve, 400)),
-      ]);
+      const found = await searchSongs(q);
       musicManager.queueManager.setSongs(found);
       musicManager.queueManager.setIndex(found[0]?.id ?? "");
       setSongs(found);

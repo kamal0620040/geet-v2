@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { useLyrics } from "@/hooks/use-lyrics";
 import { useMusicPlayer } from "@/lib/player-context";
 import { QueueItem } from "@/lib/queue-manager";
-import { cn, decodeHtmlEntities } from "@/lib/utils";
+import { cn, decodeHtmlEntities, getLastImageUrl } from "@/lib/utils";
 import { LyricControls } from "@/components/lyrics/lyric-controls";
 import { LyricsBackdrop } from "@/components/lyrics/lyrics-backdrop";
 import { PlainLyricsView, SyncedLyricsView } from "@/components/lyrics/lyrics-view";
@@ -22,9 +22,10 @@ export function LyricsOverlay({
   song: QueueItem;
   onClose: () => void;
 }) {
-  const { musicManager, toggleFavorite, isFavorite, gradientColors } =
+  const { musicManager, paused, toggleFavorite, isFavorite, gradientColors } =
     useMusicPlayer();
-  const { status, lyrics, retry } = useLyrics(song);
+  const lyricsResult = useLyrics(song);
+  const { retry } = lyricsResult;
   const reduceMotion = useReducedMotion();
   const reduced = reduceMotion === true;
 
@@ -52,13 +53,13 @@ export function LyricsOverlay({
     };
   }, []);
 
-  const title = decodeHtmlEntities(song.name ?? "") || "Unknown title";
-  const artistNames = (song.artists?.primary ?? [])
-    .map((artist) => decodeHtmlEntities(artist.name ?? ""))
+  const title = decodeHtmlEntities(song.name) || "Unknown title";
+  const artistNames = song.artists.primary
+    .map((artist) => decodeHtmlEntities(artist.name))
     .filter(Boolean);
   const artist =
     artistNames.length > 0 ? artistNames.join(", ") : "Unknown artist";
-  const artworkUrl = song.image?.[song.image.length - 1]?.url;
+  const artworkUrl = getLastImageUrl(song.image);
   const favorite = isFavorite(song.id);
 
   return (
@@ -105,7 +106,7 @@ export function LyricsOverlay({
                 alt=""
                 width={48}
                 height={48}
-                unoptimized
+                sizes="48px"
                 className="size-12 object-cover"
               />
             </button>
@@ -137,19 +138,23 @@ export function LyricsOverlay({
         </header>
 
         <div className="relative min-h-0 flex-1 overflow-hidden">
-          {status === "loading" ? (
+          {lyricsResult.status === "loading" ? (
             <LyricsLoading />
-          ) : status === "error" ? (
+          ) : lyricsResult.status === "error" ? (
             <LyricsError key={`error-${song.id}`} onRetry={retry} />
-          ) : !lyrics ? (
+          ) : lyricsResult.lyrics === null ? (
             <LyricsEmpty key={`empty-${song.id}`} />
-          ) : lyrics.tier === "plain" ? (
-            <PlainLyricsView key={`plain-${song.id}`} lyrics={lyrics} />
+          ) : lyricsResult.lyrics.tier === "plain" ? (
+            <PlainLyricsView
+              key={`plain-${song.id}`}
+              lyrics={lyricsResult.lyrics}
+            />
           ) : (
             <SyncedLyricsView
               key={`synced-${song.id}`}
-              lyrics={lyrics}
+              lyrics={lyricsResult.lyrics}
               musicManager={musicManager}
+              playing={!paused}
             />
           )}
         </div>

@@ -1,19 +1,6 @@
 import { z } from "zod";
-import type {
-  RawArtist,
-  RawArtistPageDetails,
-  RawArtistSearchResponse,
-  RawLyricsResponse,
-  RawPlaylistCatalogItem,
-  RawPlaylistDetails,
-  RawPlaylistSearchResponse,
-  RawSearchResponse,
-  RawSong,
-  RawSongMoreInfo,
-  RawSuggestionsResponse,
-} from "@/lib/jiosaavn/types";
 
-export const rawArtistSchema: z.ZodType<RawArtist> = z.object({
+export const rawArtistSchema = z.object({
   id: z.string(),
   name: z.string(),
   role: z.string(),
@@ -22,7 +9,7 @@ export const rawArtistSchema: z.ZodType<RawArtist> = z.object({
   perma_url: z.string(),
 });
 
-export const rawSongMoreInfoSchema: z.ZodType<RawSongMoreInfo> = z.object({
+export const rawSongMoreInfoSchema = z.object({
   album: z.string(),
   album_id: z.string(),
   album_url: z.string(),
@@ -40,7 +27,7 @@ export const rawSongMoreInfoSchema: z.ZodType<RawSongMoreInfo> = z.object({
   }),
 });
 
-export const rawSongSchema: z.ZodType<RawSong> = z.object({
+export const rawSongSchema = z.object({
   id: z.string(),
   title: z.string(),
   year: z.string(),
@@ -52,44 +39,42 @@ export const rawSongSchema: z.ZodType<RawSong> = z.object({
   more_info: rawSongMoreInfoSchema,
 });
 
-export const rawSearchResponseSchema: z.ZodType<RawSearchResponse> = z.object({
+export const rawSearchResponseSchema = z.object({
   total: z.number(),
   start: z.number(),
   results: z.array(rawSongSchema),
 });
 
-export const rawArtistSearchResponseSchema: z.ZodType<RawArtistSearchResponse> =
-  z.object({
-    total: z.number(),
-    start: z.number(),
-    results: z.array(rawArtistSchema),
-  });
+export const rawArtistSearchResponseSchema = z.object({
+  total: z.number(),
+  start: z.number(),
+  results: z.array(rawArtistSchema),
+});
 
-export const rawSuggestionsResponseSchema: z.ZodType<RawSuggestionsResponse> =
-  z.record(z.array(rawSongSchema));
+export const rawSuggestionsResponseSchema = z.record(
+  z.array(rawSongSchema),
+);
 
-export const rawPlaylistCatalogItemSchema: z.ZodType<RawPlaylistCatalogItem> =
-  z.object({
-    id: z.string(),
-    title: z.string(),
-    type: z.string(),
-    image: z.string(),
-    perma_url: z.string(),
-    explicit_content: z.string(),
-    more_info: z.object({
-      song_count: z.string(),
-      language: z.string(),
-    }),
-  });
+export const rawPlaylistCatalogItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  type: z.string(),
+  image: z.string(),
+  perma_url: z.string(),
+  explicit_content: z.string(),
+  more_info: z.object({
+    song_count: z.string(),
+    language: z.string(),
+  }),
+});
 
-export const rawPlaylistSearchResponseSchema: z.ZodType<RawPlaylistSearchResponse> =
-  z.object({
-    total: z.number(),
-    start: z.number(),
-    results: z.array(rawPlaylistCatalogItemSchema),
-  });
+export const rawPlaylistSearchResponseSchema = z.object({
+  total: z.number(),
+  start: z.number(),
+  results: z.array(rawPlaylistCatalogItemSchema),
+});
 
-export const rawPlaylistDetailsSchema: z.ZodType<RawPlaylistDetails> = z.object({
+export const rawPlaylistDetailsSchema = z.object({
   id: z.string(),
   title: z.string(),
   header_desc: z.string(),
@@ -107,7 +92,7 @@ export const rawPlaylistDetailsSchema: z.ZodType<RawPlaylistDetails> = z.object(
   }),
 });
 
-export const rawLyricsResponseSchema: z.ZodType<RawLyricsResponse> = z.object({
+export const rawLyricsResponseSchema = z.object({
   lyrics: z.string(),
   script_tracking_url: z.string(),
   lyrics_copyright: z.string(),
@@ -122,13 +107,35 @@ export const rawArtistBioEntrySchema = z.object({
 
 export const rawArtistBioSchema = z.array(rawArtistBioEntrySchema);
 
-export const rawArtistPageDetailsSchema: z.ZodType<RawArtistPageDetails> =
-  z.object({
-    artistId: z.string(),
-    name: z.string(),
-    image: z.string(),
-    follower_count: z.string(),
-    dominantLanguage: z.string(),
-    bio: z.string(),
-    topSongs: z.array(rawSongSchema),
-  });
+export const rawArtistPageDetailsSchema = z.object({
+  artistId: z.string(),
+  name: z.string(),
+  image: z.string(),
+  follower_count: z.string(),
+  dominantLanguage: z.string(),
+  bio: z.string(),
+  topSongs: z.array(rawSongSchema),
+});
+
+export type RawArtist = z.infer<typeof rawArtistSchema>;
+export type RawArtistBioEntry = z.infer<typeof rawArtistBioEntrySchema>;
+export type RawSongMoreInfo = z.infer<typeof rawSongMoreInfoSchema>;
+export type RawSong = z.infer<typeof rawSongSchema>;
+export type RawSearchResponse = z.infer<typeof rawSearchResponseSchema>;
+export type RawArtistSearchResponse = z.infer<
+  typeof rawArtistSearchResponseSchema
+>;
+export type RawSuggestionsResponse = z.infer<
+  typeof rawSuggestionsResponseSchema
+>;
+export type RawPlaylistCatalogItem = z.infer<
+  typeof rawPlaylistCatalogItemSchema
+>;
+export type RawPlaylistSearchResponse = z.infer<
+  typeof rawPlaylistSearchResponseSchema
+>;
+export type RawPlaylistDetails = z.infer<typeof rawPlaylistDetailsSchema>;
+export type RawLyricsResponse = z.infer<typeof rawLyricsResponseSchema>;
+export type RawArtistPageDetails = z.infer<
+  typeof rawArtistPageDetailsSchema
+>;

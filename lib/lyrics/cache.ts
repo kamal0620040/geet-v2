@@ -1,9 +1,19 @@
 import { lyricsCacheEntrySchema } from "@/lib/lyrics/schemas";
-import { SyncedLyrics } from "@/lib/lyrics/types";
+import type { ResolvedLyrics } from "@/lib/lyrics/types";
 
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const NEGATIVE_TTL_MS = 15 * 60 * 1000;
-const memory = new Map<string, { result: SyncedLyrics | null; savedAt: number }>();
+
+type CacheEntry = {
+  result: ResolvedLyrics | null;
+  savedAt: number;
+};
+
+export type LyricsCacheLookup =
+  | { kind: "hit"; lyrics: ResolvedLyrics | null }
+  | { kind: "miss" };
+
+const memory = new Map<string, CacheEntry>();
 
 const keyFor = (songId: string) => `geet:lyrics:v${CACHE_VERSION}:${songId}`;
 
@@ -16,43 +26,47 @@ const getStorage = (): Storage | null => {
   }
 };
 
-export const readLyricsCache = (songId: string): SyncedLyrics | null | undefined => {
+const isExpiredNegative = (entry: CacheEntry, now: number): boolean =>
+  entry.result === null && now - entry.savedAt > NEGATIVE_TTL_MS;
+
+export const readLyricsCache = (songId: string): LyricsCacheLookup => {
   const saved = memory.get(songId);
   if (saved) {
-    if (saved.result === null && Date.now() - saved.savedAt > NEGATIVE_TTL_MS) {
+    if (isExpiredNegative(saved, Date.now())) {
       memory.delete(songId);
     } else {
-      return saved.result;
+      return { kind: "hit", lyrics: saved.result };
     }
   }
 
   const storage = getStorage();
-  if (!storage) return undefined;
+  if (!storage) return { kind: "miss" };
   try {
     const raw = storage.getItem(keyFor(songId));
-    if (!raw) return undefined;
+    if (!raw) return { kind: "miss" };
     const parsed = lyricsCacheEntrySchema.safeParse(JSON.parse(raw));
     if (!parsed.success || parsed.data.v !== CACHE_VERSION) {
-      return undefined;
+      return { kind: "miss" };
     }
-    const entry = parsed.data;
-    if (entry.result === null && Date.now() - entry.savedAt > NEGATIVE_TTL_MS) {
+    const entry: CacheEntry = parsed.data;
+    if (isExpiredNegative(entry, Date.now())) {
       storage.removeItem(keyFor(songId));
-      return undefined;
+      return { kind: "miss" };
     }
-    memory.set(songId, { result: entry.result, savedAt: entry.savedAt });
-    return entry.result;
+    memory.set(songId, entry);
+    return { kind: "hit", lyrics: entry.result };
   } catch {
-    return undefined;
+    return { kind: "miss" };
   }
 };
 
 export const writeLyricsCache = (
   songId: string,
-  result: SyncedLyrics | null,
+  result: ResolvedLyrics | null,
 ): void => {
   const savedAt = Date.now();
-  memory.set(songId, { result, savedAt });
+  const entry: CacheEntry = { result, savedAt };
+  memory.set(songId, entry);
   const storage = getStorage();
   if (!storage) return;
   try {

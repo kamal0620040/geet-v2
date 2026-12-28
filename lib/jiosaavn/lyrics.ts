@@ -1,17 +1,15 @@
 import { fetchFromJiosaavn, endpoints } from "@/lib/jiosaavn/client";
 import { rawLyricsResponseSchema } from "@/lib/jiosaavn/schemas";
-import { SongLyrics } from "@/lib/jiosaavn/types";
+import type { SongLyrics } from "@/lib/jiosaavn/types";
 
-export async function getLyrics(
-  lyricsId: string,
-): Promise<SongLyrics> {
-  const data = await fetchFromJiosaavn(
-    endpoints.lyrics,
-    {
+export async function getLyrics(lyricsId: string): Promise<SongLyrics> {
+  const data = await fetchFromJiosaavn({
+    endpoint: endpoints.lyrics,
+    params: {
       lyrics_id: lyricsId,
     },
-    rawLyricsResponseSchema,
-  );
+    schema: rawLyricsResponseSchema,
+  });
 
   return {
     lyrics: data.lyrics,

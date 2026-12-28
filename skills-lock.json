@@ -1,11 +1,18 @@
 {
-  "version": 1,
   "skills": {
     "install-anti-slop": {
-      "source": "dmmulroy/anti-slop",
-      "sourceType": "github",
+      "computedHash": "873f51ccc6682d2295af9c8a5fcee86865c2fc3cdc8e56e9a39a63053c82e97e",
       "skillPath": "skills/install-anti-slop/SKILL.md",
-      "computedHash": "79bb0899e5edccc8c08956489c82bec3c0acbf74dd370f9c329edf65145e88b6"
+      "source": "dmmulroy/anti-slop",
+      "sourceType": "github"
+    },
+    "typescript-best-practices": {
+      "commit": "74dd2291e8e37b12fd6dc49b2acbd655c6bdaf12",
+      "computedHash": "5a47e1f482fe717f49c3bed02b2de938e49709e67f4148d2e7811b0949df6dc9",
+      "skillPath": "pstack/skills/typescript-best-practices/SKILL.md",
+      "source": "poteto/plugins",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

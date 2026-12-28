@@ -4,7 +4,7 @@ import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 
 type LyricsBackdropLayerProps = {
-  artworkUrl?: string;
+  artworkUrl: string | undefined;
   gradientColors: [string, string, string];
   reduced: boolean;
 };
@@ -35,7 +35,7 @@ function LyricsBackdropLayer({
             src={artworkUrl}
             alt=""
             fill
-            unoptimized
+            quality={50}
             sizes="100vw"
             className="object-cover opacity-75 blur-[64px] saturate-150"
           />
@@ -60,7 +60,7 @@ export function LyricsBackdrop({
   gradientColors,
 }: {
   songId: string;
-  artworkUrl?: string;
+  artworkUrl: string | undefined;
   gradientColors: [string, string, string];
 }) {
   const reduceMotion = useReducedMotion();

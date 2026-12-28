@@ -12,7 +12,11 @@ import {
 } from "react";
 import { useLyricClock } from "@/hooks/use-lyric-clock";
 import { MusicManager } from "@/lib/music-manager";
-import { LyricLine, SyncedLyrics } from "@/lib/lyrics/types";
+import type {
+  PlainLyrics,
+  SyncedLyrics,
+  TimedLyricLine,
+} from "@/lib/lyrics/types";
 import { cn } from "@/lib/utils";
 import { InstrumentalDots } from "@/components/lyrics/instrumental-dots";
 import { LyricLineView } from "@/components/lyrics/lyric-line";
@@ -22,7 +26,7 @@ const ACTIVE_POSITION = 0.32;
 const DEVANAGARI = /[\u0900-\u097F]/;
 
 type Item =
-  | { kind: "line"; key: string; line: LyricLine; lineIndex: number }
+  | { kind: "line"; key: string; line: TimedLyricLine; lineIndex: number }
   | {
       kind: "dots";
       key: string;
@@ -31,14 +35,15 @@ type Item =
       afterLineIndex: number;
     };
 
-const buildItems = (lines: LyricLine[]): Item[] => {
+const buildItems = (lines: TimedLyricLine[]): Item[] => {
   const items: Item[] = [];
-  if (lines.length > 0 && lines[0].startMs > 6000) {
+  const firstLine = lines[0];
+  if (firstLine && firstLine.startMs > 6000) {
     items.push({
       kind: "dots",
       key: "dots-intro",
       startMs: 0,
-      endMs: lines[0].startMs,
+      endMs: firstLine.startMs,
       afterLineIndex: -1,
     });
   }
@@ -61,9 +66,11 @@ const buildItems = (lines: LyricLine[]): Item[] => {
 export function SyncedLyricsView({
   lyrics,
   musicManager,
+  playing,
 }: {
   lyrics: SyncedLyrics;
   musicManager: MusicManager | null;
+  playing: boolean;
 }) {
   const lines = lyrics.lines;
   const { positionRef, activeIndex, inGap } = useLyricClock(
@@ -256,7 +263,7 @@ export function SyncedLyricsView({
   }, [cancelScrollAnim]);
 
   const onSelectLine = useCallback(
-    (line: LyricLine) => {
+    (line: TimedLyricLine) => {
       if (!musicManager) return;
       musicManager.setTime(line.startMs / 1000);
       void musicManager.play().catch(() => {});
@@ -298,6 +305,7 @@ export function SyncedLyricsView({
                   endMs={item.endMs}
                   positionRef={positionRef}
                   isActive={inGap && item.afterLineIndex === activeIndex}
+                  playing={playing}
                 />
               ) : (
                 <LyricLineView
@@ -310,6 +318,7 @@ export function SyncedLyricsView({
                   reading={!following}
                   positionRef={positionRef}
                   onSelect={onSelectLine}
+                  playing={playing}
                 />
               )}
             </div>
@@ -339,7 +348,11 @@ export function SyncedLyricsView({
   );
 }
 
-function LyricsFooter({ lyrics }: { lyrics: SyncedLyrics }) {
+function LyricsFooter({
+  lyrics,
+}: {
+  lyrics: Pick<SyncedLyrics, "source" | "songwriters">;
+}) {
   return (
     <footer className="mt-10 space-y-1 pb-2 text-[13px] leading-relaxed text-white/45">
       <p>{lyrics.source}</p>
@@ -350,7 +363,7 @@ function LyricsFooter({ lyrics }: { lyrics: SyncedLyrics }) {
   );
 }
 
-export function PlainLyricsView({ lyrics }: { lyrics: SyncedLyrics }) {
+export function PlainLyricsView({ lyrics }: { lyrics: PlainLyrics }) {
   return (
     <div className="lyrics-reveal lyrics-scroll-mask h-full overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="flex flex-col px-5 pt-8 pb-16 sm:px-8 md:px-12">

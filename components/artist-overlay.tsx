@@ -4,12 +4,21 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import Image from "next/image";
 import { Music, X } from "lucide-react";
-import { getArtistDetail, ArtistDetail } from "@/lib/artist-api";
-import { cn, decodeHtmlEntities, formatNumber } from "@/lib/utils";
+import { getArtistDetail } from "@/lib/artist-api";
+import type { ArtistDetail } from "@/lib/schemas";
+import {
+  cn,
+  decodeHtmlEntities,
+  formatNumber,
+  getLastImageUrl,
+} from "@/lib/utils";
 import { useMusicPlayer } from "@/lib/player-context";
-import { QueueItem } from "@/lib/queue-manager";
+import type { QueueItem } from "@/lib/queue-manager";
 
-type ArtistOverlayStatus = "loading" | "ready" | "error";
+type ArtistLoadState =
+  | { artistId: string; status: "loading" }
+  | { artistId: string; status: "ready"; artist: ArtistDetail }
+  | { artistId: string; status: "error" };
 
 export function ArtistOverlay({
   artistId,
@@ -19,26 +28,28 @@ export function ArtistOverlay({
   onClose: () => void;
 }) {
   const { musicManager, setSongs } = useMusicPlayer();
-  const [status, setStatus] = useState<ArtistOverlayStatus>("loading");
-  const [artist, setArtist] = useState<ArtistDetail | null>(null);
+  const [load, setLoad] = useState<ArtistLoadState | null>(null);
 
   useEffect(() => {
     if (!artistId) return;
-    let cancelled = false;
+    const controller = new AbortController();
 
-    getArtistDetail(artistId, 20)
+    getArtistDetail({
+      id: artistId,
+      limit: 20,
+      signal: controller.signal,
+    })
       .then((data) => {
-        if (cancelled) return;
-        setArtist(data);
-        setStatus("ready");
+        if (controller.signal.aborted) return;
+        setLoad({ artistId, status: "ready", artist: data });
       })
       .catch(() => {
-        if (!cancelled) setStatus("error");
+        if (!controller.signal.aborted) {
+          setLoad({ artistId, status: "error" });
+        }
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [artistId]);
 
   useEffect(() => {
@@ -57,9 +68,10 @@ export function ArtistOverlay({
   }, [artistId]);
 
   const playArtist = () => {
-    if (!musicManager || !artist || artist.topSongs.length === 0) return;
+    const firstSong = artist?.topSongs[0];
+    if (!musicManager || !artist || !firstSong) return;
     musicManager.queueManager.setSongs(artist.topSongs);
-    musicManager.queueManager.setIndex(artist.topSongs[0].id);
+    musicManager.queueManager.setIndex(firstSong.id);
     setSongs(artist.topSongs);
     void musicManager.play().catch(() => {});
   };
@@ -72,9 +84,12 @@ export function ArtistOverlay({
     void musicManager.play().catch(() => {});
   };
 
+  const current = artistId && load?.artistId === artistId ? load : null;
+  const artist = current?.status === "ready" ? current.artist : null;
+  const isLoading = current === null || current.status === "loading";
+  const isError = current?.status === "error";
   const currentId = musicManager?.queueManager.getCurrentSong()?.id;
-  const isLoading =
-    status === "loading" || (artist !== null && artist.id !== artistId);
+  const artistImage = artist ? getLastImageUrl(artist.image) : undefined;
 
   return (
     <AnimatePresence>
@@ -95,9 +110,10 @@ export function ArtistOverlay({
             transition={{ type: "spring", stiffness: 320, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
             className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-purple-200/10 bg-purple-950/40 shadow-lg backdrop-blur-lg text-purple-200"
-          >            <div className="flex items-center justify-between px-4 pt-4 shrink-0">
+          >
+            <div className="flex items-center justify-between px-4 pt-4 shrink-0">
               <h2 className="truncate text-xs font-semibold uppercase tracking-wider text-purple-200/80">
-                {isLoading || status === "error" ? "Artist" : artist?.name ?? "Artist"}
+                {artist ? artist.name : "Artist"}
               </h2>
               <button
                 onClick={onClose}
@@ -108,7 +124,7 @@ export function ArtistOverlay({
               </button>
             </div>
 
-            {status === "error" && !isLoading && (
+            {isError && !isLoading && (
               <p className="py-6 text-center text-[13px] text-red-300">
                 Failed to load artist.
               </p>
@@ -145,15 +161,16 @@ export function ArtistOverlay({
               </>
             )}
 
-            {status === "ready" && artist && !isLoading && (
+            {artist && !isLoading && (
               <>
                 <div className="flex flex-col items-center gap-3 border-b border-purple-200/10 px-4 pb-4 pt-5 text-center sm:flex-row sm:text-left shrink-0">
-                  {artist.image[artist.image.length - 1]?.url ? (
+                  {artistImage ? (
                     <Image
-                      src={artist.image[artist.image.length - 1].url}
+                      src={artistImage}
                       alt={artist.name}
                       width={80}
                       height={80}
+                      sizes="80px"
                       className="size-20 shrink-0 rounded-xl object-cover border border-purple-200/20"
                     />
                   ) : (
@@ -190,43 +207,48 @@ export function ArtistOverlay({
                 </div>
 
                 <div className="scrollbar-purple flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2">
-                  {artist.topSongs.map((song, index) => (
-                    <button
-                      key={song.id}
-                      type="button"
-                      onClick={() => playSong(song)}
-                      className={cn(
-                        "group flex w-full cursor-pointer flex-row items-center gap-3 rounded-lg p-2 text-left transition-colors",
-                        song.id === currentId
-                          ? "bg-purple-400/20"
-                          : "hover:bg-purple-200/10",
-                      )}
-                    >
-                      <span className="w-5 shrink-0 text-center text-[11px] text-purple-200/40">
-                        {index + 1}
-                      </span>
-                      {song.image[song.image.length - 1]?.url && (
-                        <Image
-                          src={song.image[song.image.length - 1].url}
-                          alt={song.name}
-                          width={48}
-                          height={48}
-                          className="size-11 shrink-0 rounded-md object-cover"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-purple-100">
-                          {decodeHtmlEntities(song.name)}
-                        </p>
-                        <p className="truncate text-[11px] text-purple-200/60">
-                          {song.artists?.primary
-                            ?.slice(0, 2)
-                            ?.map((e) => e.name)
-                            .join(", ")}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
+                  {artist.topSongs.map((song, index) => {
+                    const songImage = getLastImageUrl(song.image);
+                    const songArtists = song.artists.primary
+                      .slice(0, 2)
+                      .map((entry) => entry.name)
+                      .join(", ");
+                    return (
+                      <button
+                        key={song.id}
+                        type="button"
+                        onClick={() => playSong(song)}
+                        className={cn(
+                          "group flex w-full cursor-pointer flex-row items-center gap-3 rounded-lg p-2 text-left transition-colors",
+                          song.id === currentId
+                            ? "bg-purple-400/20"
+                            : "hover:bg-purple-200/10",
+                        )}
+                      >
+                        <span className="w-5 shrink-0 text-center text-[11px] text-purple-200/40">
+                          {index + 1}
+                        </span>
+                        {songImage ? (
+                          <Image
+                            src={songImage}
+                            alt={song.name}
+                            width={48}
+                            height={48}
+                            sizes="44px"
+                            className="size-11 shrink-0 rounded-md object-cover"
+                          />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-medium text-purple-100">
+                            {decodeHtmlEntities(song.name)}
+                          </p>
+                          <p className="truncate text-[11px] text-purple-200/60">
+                            {songArtists}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}

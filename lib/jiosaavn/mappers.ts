@@ -1,19 +1,32 @@
 import forge from "node-forge";
-import { Song } from "@/music/data";
 import { decodeHtmlEntities } from "@/lib/utils";
 import { rawArtistBioSchema } from "@/lib/jiosaavn/schemas";
 import {
-  ArtistDetail,
-  PlaylistCatalogItem,
-  PlaylistDetail,
-  RawArtist,
-  RawArtistPageDetails,
-  RawPlaylistCatalogItem,
-  RawPlaylistDetails,
-  RawSong,
+  type Artist,
+  type ArtistDetail,
+  type ImageLink,
+  type PlaylistCatalogItem,
+  type PlaylistDetail,
+  type RawArtist,
+  type RawArtistPageDetails,
+  type RawPlaylistCatalogItem,
+  type RawPlaylistDetails,
+  type RawSong,
+  type Song,
 } from "@/lib/jiosaavn/types";
 
-const createDownloadLinks = (encryptedMediaUrl: string) => {
+const toNumber = (value: string): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const toNullableNumber = (value: string): number | null => {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const createDownloadLinks = (encryptedMediaUrl: string): ImageLink[] => {
   if (!encryptedMediaUrl) return [];
 
   const qualities = [
@@ -43,7 +56,7 @@ const createDownloadLinks = (encryptedMediaUrl: string) => {
   }));
 };
 
-const createImageLinks = (link: string) => {
+const createImageLinks = (link: string): ImageLink[] => {
   if (!link) return [];
 
   const qualities = ["50x50", "150x150", "500x500"];
@@ -56,16 +69,16 @@ const createImageLinks = (link: string) => {
   }));
 };
 
-const createArtistMapPayload = (artist: RawArtist) => ({
+const createArtistMapPayload = (artist: RawArtist): Artist => ({
   id: artist.id,
   name: decodeHtmlEntities(artist.name),
   role: artist.role,
   image: createImageLinks(artist.image),
-  type: "artist" as const,
+  type: "artist",
   url: artist.perma_url,
 });
 
-const createAlbumLabel = (text?: string | null) => decodeHtmlEntities(text ?? "");
+const createAlbumLabel = (text: string): string => decodeHtmlEntities(text);
 
 const createSongPayload = (song: RawSong): Song => ({
   id: song.id,
@@ -73,10 +86,10 @@ const createSongPayload = (song: RawSong): Song => ({
   type: "song",
   year: song.year,
   releaseDate: song.more_info.release_date,
-  duration: song.more_info.duration ? Number(song.more_info.duration) : 0,
+  duration: toNumber(song.more_info.duration),
   label: createAlbumLabel(song.more_info.label),
   explicitContent: song.explicit_content === "1",
-  playCount: song.play_count ? Number(song.play_count) : 0,
+  playCount: toNumber(song.play_count),
   language: song.language,
   hasLyrics: song.more_info.has_lyrics === "true",
   lyricsId:
@@ -110,9 +123,7 @@ const createSearchPlaylistPayload = (
   type: playlist.type,
   image: createImageLinks(playlist.image),
   url: playlist.perma_url,
-  songCount: playlist.more_info.song_count
-    ? Number(playlist.more_info.song_count)
-    : null,
+  songCount: toNumber(playlist.more_info.song_count),
   language: playlist.more_info.language,
   explicitContent: playlist.explicit_content === "1",
 });
@@ -123,15 +134,13 @@ const createPlaylistPayload = (
 ): PlaylistDetail => ({
   id: playlist.id,
   name: decodeHtmlEntities(playlist.title),
-  description: playlist.header_desc
-    ? decodeHtmlEntities(playlist.header_desc)
-    : null,
-  year: playlist.year ? Number(playlist.year) : null,
+  description: decodeHtmlEntities(playlist.header_desc),
+  year: toNullableNumber(playlist.year),
   type: playlist.type,
-  playCount: playlist.play_count ? Number(playlist.play_count) : null,
+  playCount: toNullableNumber(playlist.play_count),
   language: playlist.language,
   explicitContent: playlist.explicit_content === "1",
-  songCount: playlist.list_count ? Number(playlist.list_count) : null,
+  songCount: toNumber(playlist.list_count),
   url: playlist.perma_url,
   image: createImageLinks(playlist.image),
   songs: playlist.list.slice(0, limit).map(createSongPayload),
@@ -139,15 +148,19 @@ const createPlaylistPayload = (
 });
 
 const createArtistDescription = (bio: string): string | null => {
-  const result = rawArtistBioSchema.safeParse(JSON.parse(bio));
-  return result.success
-    ? decodeHtmlEntities(
-        result.data
-          .sort((a, b) => a.sequence - b.sequence)
-          .map((entry) => entry.text)
-          .join(" "),
-      )
-    : null;
+  if (!bio) return null;
+  try {
+    const parsed = rawArtistBioSchema.safeParse(JSON.parse(bio));
+    if (!parsed.success) return null;
+    return decodeHtmlEntities(
+      [...parsed.data]
+        .sort((a, b) => a.sequence - b.sequence)
+        .map((entry) => entry.text)
+        .join(" "),
+    );
+  } catch {
+    return null;
+  }
 };
 
 const createArtistDetailPayload = (
@@ -158,7 +171,7 @@ const createArtistDetailPayload = (
   image: createImageLinks(artist.image),
   followerCount: artist.follower_count,
   dominentLanguage: artist.dominantLanguage,
-  description: artist.bio ? createArtistDescription(artist.bio) : null,
+  description: createArtistDescription(artist.bio),
   topSongs: artist.topSongs.map(createSongPayload),
 });
 

@@ -4,35 +4,63 @@ export const lyricWordSchema = z.object({
   text: z.string(),
   startMs: z.number(),
   endMs: z.number(),
-  estimated: z.boolean().optional(),
+  estimated: z.boolean(),
 });
 
-export const lyricLineSchema = z.object({
+export const timedLyricLineSchema = z.object({
   id: z.string(),
   text: z.string(),
   startMs: z.number(),
   endMs: z.number(),
   words: z.array(lyricWordSchema),
-  oppositeTurn: z.boolean().optional(),
-  backgroundText: z.string().optional(),
+  oppositeTurn: z.boolean(),
+  backgroundText: z.string(),
 });
 
-export const syncedLyricsSchema = z.object({
-  tier: z.enum(["word", "line", "plain"]),
-  lines: z.array(lyricLineSchema),
-  source: z.string(),
-  songwriters: z.string().optional(),
+export const plainLyricLineSchema = z.object({
+  id: z.string(),
+  text: z.string(),
 });
+
+const wordSyncedLyricsSchema = z.object({
+  tier: z.literal("word"),
+  lines: z.array(timedLyricLineSchema),
+  source: z.string(),
+  songwriters: z.string(),
+});
+
+const lineSyncedLyricsSchema = z.object({
+  tier: z.literal("line"),
+  lines: z.array(timedLyricLineSchema),
+  source: z.string(),
+  songwriters: z.string(),
+});
+
+export const syncedLyricsSchema = z.discriminatedUnion("tier", [
+  wordSyncedLyricsSchema,
+  lineSyncedLyricsSchema,
+]);
+
+export const lyricsSchema = z.discriminatedUnion("tier", [
+  wordSyncedLyricsSchema,
+  lineSyncedLyricsSchema,
+  z.object({
+    tier: z.literal("plain"),
+    lines: z.array(plainLyricLineSchema),
+    source: z.string(),
+    songwriters: z.string(),
+  }),
+]);
 
 export const resolveLyricsResponseSchema = z.object({
   success: z.literal(true),
-  data: syncedLyricsSchema.nullable(),
+  data: lyricsSchema.nullable(),
 });
 
 export const lyricsCacheEntrySchema = z.object({
   v: z.number(),
   savedAt: z.number(),
-  result: syncedLyricsSchema.nullable(),
+  result: lyricsSchema.nullable(),
 });
 
 export const resolveLyricsQuerySchema = z.object({

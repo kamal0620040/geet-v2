@@ -1,10 +1,6 @@
 import { z } from "zod";
-import { songSchema } from "@/lib/schemas";
-import { Song } from "@/music/data";
-
-const BASE_URL = "/api";
-
-export const DEFAULT_QUERY = "top song";
+import { fetchApiEnvelope } from "@/lib/api-client";
+import { songSchema, type Song } from "@/lib/schemas";
 
 const searchSongsEnvelopeSchema = z.object({
   success: z.literal(true),
@@ -20,37 +16,24 @@ const suggestionsEnvelopeSchema = z.object({
   data: z.array(songSchema),
 });
 
+export const DEFAULT_QUERY = "top song";
+
 export async function searchSongs(query: string, limit = 10): Promise<Song[]> {
-  const url = `${BASE_URL}/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`;
-
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to search songs: ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const parsed = searchSongsEnvelopeSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new Error("Invalid search songs response");
-  }
-  return parsed.data.data.results;
+  const data = await fetchApiEnvelope({
+    url: `/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`,
+    schema: searchSongsEnvelopeSchema,
+    label: "song search",
+  });
+  return data.results;
 }
 
 export async function getSongSuggestions(
   songId: string,
   limit = 20,
 ): Promise<Song[]> {
-  const url = `${BASE_URL}/suggestions?id=${encodeURIComponent(songId)}&limit=${limit}`;
-
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch song suggestions: ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const parsed = suggestionsEnvelopeSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new Error("Failed to fetch song suggestions");
-  }
-  return parsed.data.data;
+  return fetchApiEnvelope({
+    url: `/api/suggestions?id=${encodeURIComponent(songId)}&limit=${limit}`,
+    schema: suggestionsEnvelopeSchema,
+    label: "song suggestions",
+  });
 }

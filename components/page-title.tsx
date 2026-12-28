@@ -10,9 +10,9 @@ export function PageTitle() {
 
   useEffect(() => {
     if (!currentSong) return;
-    const artists = currentSong.artists?.primary?.length
-      ? currentSong.artists.primary.map((a) => a.name).join(", ")
-      : undefined;
+    const artists = currentSong.artists.primary
+      .map((artist) => artist.name)
+      .join(", ");
     document.title = artists
       ? `${currentSong.name} — ${artists} · Geet`
       : `${currentSong.name} · Geet`;

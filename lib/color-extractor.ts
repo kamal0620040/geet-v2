@@ -27,12 +27,12 @@ export async function extractColorsFromSong(
         const pixels: { h: number; s: number; l: number }[] = [];
 
         for (let i = 0; i < imgData.length; i += 4) {
-          const r = imgData[i];
-          const g = imgData[i + 1];
-          const b = imgData[i + 2];
+          const r = imgData[i] ?? 0;
+          const g = imgData[i + 1] ?? 0;
+          const b = imgData[i + 2] ?? 0;
           const a = imgData[i + 3];
 
-          if (a < 128) continue; // Skip transparent pixels
+          if (a === undefined || a < 128) continue; // Skip transparent pixels
 
           const [h, s, l] = rgbToHsl(r, g, b);
 

@@ -36,17 +36,20 @@ export function updateMediaSessionMetadata(song: QueueItem | undefined) {
   }
 
   const title = decodeHtmlEntities(song.name);
-  const artist = song.artists?.primary?.map((a) => a.name).join(", ") || "Unknown Artist";
-  const artwork = song.image?.map((img) => ({
-    src: img.url,
-    sizes: img.quality || "500x500",
+  const artist =
+    song.artists.primary.map((a) => a.name).join(", ") || "Unknown Artist";
+  const artwork = song.image.map((image) => ({
+    src: image.url,
+    sizes: image.quality,
     type: "image/jpeg",
-  })) || [];
+  }));
 
   navigator.mediaSession.metadata = new MediaMetadata({
     title,
     artist,
-    album: song.album?.name ? decodeHtmlEntities(song.album.name) : "Neon Wave Lofi",
+    album: song.album.name
+      ? decodeHtmlEntities(song.album.name)
+      : "Neon Wave Lofi",
     artwork,
   });
 }

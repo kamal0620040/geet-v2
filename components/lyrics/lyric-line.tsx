@@ -1,7 +1,7 @@
 "use client";
 
-import { CSSProperties, memo, MutableRefObject, useEffect, useRef } from "react";
-import { LyricLine, LyricWord } from "@/lib/lyrics/types";
+import { CSSProperties, memo, RefObject, useEffect, useRef } from "react";
+import type { LyricWord, TimedLyricLine } from "@/lib/lyrics/types";
 import { cn } from "@/lib/utils";
 
 const DEVANAGARI = /[\u0900-\u097F]/;
@@ -14,15 +14,29 @@ const interpolate = (
   stops: number[],
   outputs: number[],
 ): number => {
-  if (value <= stops[0]) return outputs[0];
+  const firstStop = stops[0];
+  const firstOutput = outputs[0];
+  if (firstStop === undefined || firstOutput === undefined) return value;
+  if (value <= firstStop) return firstOutput;
   for (let index = 1; index < stops.length; index++) {
-    if (value <= stops[index]) {
-      const ratio =
-        (value - stops[index - 1]) / (stops[index] - stops[index - 1]);
-      return outputs[index - 1] + (outputs[index] - outputs[index - 1]) * ratio;
+    const upperStop = stops[index];
+    const lowerStop = stops[index - 1];
+    const lowerOutput = outputs[index - 1];
+    const upperOutput = outputs[index];
+    if (
+      upperStop === undefined ||
+      lowerStop === undefined ||
+      lowerOutput === undefined ||
+      upperOutput === undefined
+    ) {
+      continue;
+    }
+    if (value <= upperStop) {
+      const ratio = (value - lowerStop) / (upperStop - lowerStop);
+      return lowerOutput + (upperOutput - lowerOutput) * ratio;
     }
   }
-  return outputs[outputs.length - 1];
+  return outputs[outputs.length - 1] ?? value;
 };
 
 const distanceOpacity = (distance: number) =>
@@ -35,20 +49,28 @@ function ActiveWords({
   words,
   positionRef,
   oppositeTurn,
+  playing,
 }: {
   words: LyricWord[];
-  positionRef: MutableRefObject<number>;
+  positionRef: RefObject<number>;
   oppositeTurn: boolean;
+  playing: boolean;
 }) {
   const brightRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const glowRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   useEffect(() => {
-    let frame = 0;
-    const tick = () => {
+    let frame: number | null = null;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    let lastPosition = Number.NaN;
+
+    const update = () => {
       const position = positionRef.current;
+      if (position === lastPosition) return;
+      lastPosition = position;
       for (let index = 0; index < words.length; index++) {
         const word = words[index];
+        if (!word) continue;
         const span = Math.max(1, word.endMs - word.startMs);
         const progress = Math.min(
           1,
@@ -70,11 +92,43 @@ function ActiveWords({
         );
         glowRefs.current[index]?.style.setProperty("--g", glow.toFixed(3));
       }
-      frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [words, positionRef]);
+
+    const schedule = () => {
+      if (document.hidden) return;
+      if (playing) {
+        frame = requestAnimationFrame(tick);
+      } else {
+        timeout = setTimeout(tick, 200);
+      }
+    };
+
+    const tick = () => {
+      update();
+      schedule();
+    };
+
+    const onVisibilityChange = () => {
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+      }
+      if (timeout !== null) {
+        clearTimeout(timeout);
+        timeout = null;
+      }
+      if (!document.hidden) schedule();
+    };
+
+    update();
+    schedule();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      if (timeout !== null) clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [words, positionRef, playing]);
 
   return (
     <span
@@ -111,19 +165,21 @@ function ActiveWords({
 }
 
 type LyricLineViewProps = {
-  line: LyricLine;
+  line: TimedLyricLine;
   /** distance from the active line: 0 = singing now, -1 = just sung, +1 = next */
   distance: number;
   /** true while the reader has taken over scrolling with the Sync chip visible */
   reading: boolean;
-  positionRef: MutableRefObject<number>;
-  onSelect: (line: LyricLine) => void;
+  playing: boolean;
+  positionRef: RefObject<number>;
+  onSelect: (line: TimedLyricLine) => void;
 };
 
 export const LyricLineView = memo(function LyricLineView({
   line,
   distance,
   reading,
+  playing,
   positionRef,
   onSelect,
 }: LyricLineViewProps) {
@@ -169,6 +225,7 @@ export const LyricLineView = memo(function LyricLineView({
             words={line.words}
             positionRef={positionRef}
             oppositeTurn={Boolean(line.oppositeTurn)}
+            playing={playing}
           />
         ) : (
           <span

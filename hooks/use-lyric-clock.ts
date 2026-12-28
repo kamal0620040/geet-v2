@@ -1,25 +1,26 @@
 "use client";
 
-import { MutableRefObject, useEffect, useRef, useState } from "react";
+import { RefObject, useEffect, useRef, useState } from "react";
 import { MusicManager } from "@/lib/music-manager";
-import { LyricLine } from "@/lib/lyrics/types";
+import type { TimedLyricLine } from "@/lib/lyrics/types";
 
 export type LyricClock = {
   /** interpolated playback position in ms, updated every frame without re-renders */
-  positionRef: MutableRefObject<number>;
+  positionRef: RefObject<number>;
   /** index of the line being sung, -1 before the first line */
   activeIndex: number;
   /** true during a long instrumental gap after the active line */
   inGap: boolean;
 };
 
-const findActiveIndex = (lines: LyricLine[], positionMs: number): number => {
+const findActiveIndex = (lines: TimedLyricLine[], positionMs: number): number => {
   let low = 0;
   let high = lines.length - 1;
   let result = -1;
   while (low <= high) {
     const mid = (low + high) >> 1;
-    if (lines[mid].startMs <= positionMs) {
+    const line = lines[mid];
+    if (line && line.startMs <= positionMs) {
       result = mid;
       low = mid + 1;
     } else {
@@ -30,23 +31,24 @@ const findActiveIndex = (lines: LyricLine[], positionMs: number): number => {
 };
 
 const findGapState = (
-  lines: LyricLine[],
+  lines: TimedLyricLine[],
   activeIndex: number,
   positionMs: number,
 ): boolean => {
   const line = lines[activeIndex];
   const nextLine = lines[activeIndex + 1];
   const gap =
-    Boolean(line) &&
-    Boolean(nextLine) &&
+    line !== undefined &&
+    nextLine !== undefined &&
     nextLine.startMs - line.endMs > 5000 &&
     positionMs > line.endMs + 600 &&
     positionMs < nextLine.startMs - 300;
+  const firstLine = lines[0];
   const introGap =
     activeIndex === -1 &&
-    lines.length > 0 &&
-    lines[0].startMs > 6000 &&
-    positionMs < lines[0].startMs - 300;
+    firstLine !== undefined &&
+    firstLine.startMs > 6000 &&
+    positionMs < firstLine.startMs - 300;
   return gap || introGap;
 };
 
@@ -60,7 +62,7 @@ const readPlayerPosition = (musicManager: MusicManager): number | null => {
 };
 
 const createClockSnapshot = (
-  lines: LyricLine[],
+  lines: TimedLyricLine[],
   enabled: boolean,
   musicManager: MusicManager | null,
 ) => {
@@ -85,7 +87,7 @@ const createClockSnapshot = (
  * instead of stepping. Freezes on pause, snaps on seek/skip.
  */
 export function useLyricClock(
-  lines: LyricLine[],
+  lines: TimedLyricLine[],
   enabled: boolean,
   musicManager: MusicManager | null,
 ): LyricClock {
@@ -102,10 +104,12 @@ export function useLyricClock(
 
   useEffect(() => {
     if (!enabled || !musicManager) return;
-    let frame = 0;
+    let frame: number | null = null;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
     let anchorPosition = positionRef.current;
     let anchorTime = performance.now();
     let lastAnchorCheck = 0;
+    let wasPaused = musicManager.isPaused();
 
     const initialPosition = readPlayerPosition(musicManager);
     if (initialPosition !== null) {
@@ -113,7 +117,26 @@ export function useLyricClock(
       anchorTime = performance.now();
       positionRef.current = initialPosition;
     }
-    let wasPaused = musicManager.isPaused();
+
+    const stop = () => {
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+      }
+      if (timeout !== null) {
+        clearTimeout(timeout);
+        timeout = null;
+      }
+    };
+
+    const schedule = (paused: boolean) => {
+      if (document.hidden) return;
+      if (paused) {
+        timeout = setTimeout(tick, 200);
+      } else {
+        frame = requestAnimationFrame(tick);
+      }
+    };
 
     const tick = () => {
       const now = performance.now();
@@ -163,10 +186,29 @@ export function useLyricClock(
         gapRef.current = gap;
         setInGap(gap);
       }
-      frame = requestAnimationFrame(tick);
+
+      schedule(paused);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop();
+        return;
+      }
+      lastAnchorCheck = 0;
+      anchorPosition = positionRef.current;
+      anchorTime = performance.now();
+      wasPaused = musicManager.isPaused();
+      schedule(wasPaused);
+    };
+
+    schedule(wasPaused);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [enabled, musicManager]);
 
   return { positionRef, activeIndex, inGap };

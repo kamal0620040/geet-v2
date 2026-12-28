@@ -8,7 +8,7 @@ export function Timeline({
   durationRef,
   className,
 }: {
-  musicManager?: MusicManager;
+  musicManager: MusicManager | null;
   durationRef: RefObject<DurationControl | undefined>;
   className?: string;
 }) {

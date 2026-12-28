@@ -2,15 +2,14 @@
 
 import { FormEvent, useState } from "react";
 import Image from "next/image";
-import { cn } from "@/lib/utils";
-import { QueueItem } from "@/lib/queue-manager";
+import { cn, getLastImageUrl } from "@/lib/utils";
+import type { QueueItem } from "@/lib/queue-manager";
 import { useMusicPlayer } from "@/lib/player-context";
-import {
-  searchPlaylists,
-  getPlaylist,
+import { searchPlaylists, getPlaylist } from "@/lib/playlist-api";
+import type {
   PlaylistCatalogItem,
   PlaylistDetail,
-} from "@/lib/playlist-api";
+} from "@/lib/schemas";
 import { SongItem } from "@/components/control/song-list";
 
 export function PlaylistSearch() {
@@ -56,15 +55,16 @@ export function PlaylistSearch() {
   };
 
   const playSongs = (songs: QueueItem[]) => {
-    if (!musicManager || songs.length === 0) return;
+    const firstSong = songs[0];
+    if (!musicManager || !firstSong) return;
     musicManager.queueManager.setSongs(songs);
     setSongs(songs);
-    musicManager.queueManager.setIndex(songs[0].id);
+    musicManager.queueManager.setIndex(firstSong.id);
     void musicManager.play().catch(() => {});
   };
 
   const onPlaySong = (item: QueueItem) => {
-    if (!musicManager || !detail?.songs?.length) return;
+    if (!musicManager || !detail || detail.songs.length === 0) return;
     musicManager.queueManager.setSongs(detail.songs);
     setSongs(detail.songs);
     musicManager.queueManager.setIndex(item.id);
@@ -72,6 +72,9 @@ export function PlaylistSearch() {
   };
 
   if (detail) {
+    const coverUrl = getLastImageUrl(detail.image);
+    const currentSongId = musicManager?.queueManager.getCurrentSong()?.id;
+
     return (
       <div className="flex flex-col gap-2">
         <button
@@ -82,26 +85,27 @@ export function PlaylistSearch() {
         </button>
 
         <div className="flex flex-row items-center gap-3 rounded-xl p-2">
-          {detail.image && detail.image.length > 0 && (
+          {coverUrl ? (
             <Image
-              src={detail.image[detail.image.length - 1].url}
+              src={coverUrl}
               alt="cover"
               className="size-14 rounded-md shrink-0"
               width={56}
               height={56}
+              sizes="56px"
             />
-          )}
+          ) : null}
           <div className="min-w-0 flex-1 text-left">
             <p className="text-sm font-medium truncate">{detail.name}</p>
             <p className="text-xs text-purple-200/70 truncate">
-              {detail.songCount ?? detail.songs?.length ?? 0} songs
+              {detail.songCount} songs
             </p>
           </div>
         </div>
 
-        {detail.songs && detail.songs.length > 0 && (
+        {detail.songs.length > 0 && (
           <button
-            onClick={() => playSongs(detail.songs ?? [])}
+            onClick={() => playSongs(detail.songs)}
             className="flex flex-row items-center justify-center gap-2 rounded-lg bg-purple-500/30 px-3 py-1.5 text-xs font-medium text-purple-100 hover:bg-purple-500/40 transition-colors cursor-pointer"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -112,11 +116,11 @@ export function PlaylistSearch() {
         )}
 
         <div className="scrollbar-purple flex flex-col max-h-60 overflow-y-auto -mx-1 pr-1">
-          {(detail.songs ?? []).map((song) => (
+          {detail.songs.map((song) => (
             <SongItem
               key={song.id}
               song={song}
-              playing={song.id === musicManager?.queueManager.getCurrentSong()?.id}
+              playing={song.id === currentSongId}
               favorited={isFavorite(song.id)}
               onPlay={onPlaySong}
               onToggleFavorite={(e) => {
@@ -170,45 +174,49 @@ export function PlaylistSearch() {
         <PlaylistSkeleton />
       ) : (
         <div className="scrollbar-purple flex flex-col max-h-70 overflow-y-auto -mx-1 pr-1">
-          {playlists.map((playlist) => (
-            <button
-              key={playlist.id}
-              onClick={() => onSelect(playlist)}
-              className="group flex flex-row items-center gap-3 rounded-xl p-2 transition-colors cursor-pointer hover:bg-purple-200/5"
-            >
-              {playlist.image.length > 0 && (
-                <Image
-                  alt="cover"
-                  src={playlist.image[playlist.image.length - 1].url}
-                  className={cn(
-                    "size-12 shrink-0 rounded-md",
-                    playlist.image.length > 1 && "bg-purple-200/10",
-                  )}
-                  width={48}
-                  height={48}
-                />
-              )}
-              <div className="min-w-0 flex-1 text-left">
-                <p className="text-sm font-medium truncate">{playlist.name}</p>
-                <p className="text-xs text-purple-200/70 truncate">
-                  {playlist.songCount ?? "?"} songs
-                </p>
-              </div>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-purple-200/40"
+          {playlists.map((playlist) => {
+            const coverUrl = getLastImageUrl(playlist.image);
+            return (
+              <button
+                key={playlist.id}
+                onClick={() => onSelect(playlist)}
+                className="group flex flex-row items-center gap-3 rounded-xl p-2 transition-colors cursor-pointer hover:bg-purple-200/5"
               >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-          ))}
+                {coverUrl ? (
+                  <Image
+                    alt="cover"
+                    src={coverUrl}
+                    className={cn(
+                      "size-12 shrink-0 rounded-md",
+                      playlist.image.length > 1 && "bg-purple-200/10",
+                    )}
+                    width={48}
+                    height={48}
+                    sizes="48px"
+                  />
+                ) : null}
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-sm font-medium truncate">{playlist.name}</p>
+                  <p className="text-xs text-purple-200/70 truncate">
+                    {playlist.songCount} songs
+                  </p>
+                </div>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-purple-200/40"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            );
+          })}
           {!searching && !playlists.length && (
             <p className="text-xs text-purple-200/50 text-center py-8">
               Search for playlists by name.

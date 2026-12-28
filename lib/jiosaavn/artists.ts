@@ -3,12 +3,15 @@ import {
   createArtistDetailPayload,
   createArtistMapPayload,
 } from "@/lib/jiosaavn/mappers";
-import { Artist } from "@/music/data";
+import type { Artist } from "@/lib/schemas";
 import {
   rawArtistPageDetailsSchema,
   rawArtistSearchResponseSchema,
 } from "@/lib/jiosaavn/schemas";
-import { ArtistDetail, JiosaavnSearchArgs } from "@/lib/jiosaavn/types";
+import type {
+  ArtistDetail,
+  JiosaavnSearchArgs,
+} from "@/lib/jiosaavn/types";
 
 export async function searchArtists({
   query,
@@ -19,20 +22,20 @@ export async function searchArtists({
   start: number;
   results: Artist[];
 }> {
-  const data = await fetchFromJiosaavn(
-    endpoints.searchArtists,
-    {
+  const data = await fetchFromJiosaavn({
+    endpoint: endpoints.searchArtists,
+    params: {
       q: query,
       p: page,
       n: limit,
     },
-    rawArtistSearchResponseSchema,
-  );
+    schema: rawArtistSearchResponseSchema,
+  });
 
   return {
     total: data.total,
     start: data.start,
-    results: data.results.map(createArtistMapPayload),
+    results: data.results.map(createArtistMapPayload).slice(0, limit),
   };
 }
 
@@ -43,16 +46,16 @@ export async function getArtistById({
   id: string;
   limit: number;
 }): Promise<ArtistDetail> {
-  const data = await fetchFromJiosaavn(
-    endpoints.artistDetails,
-    {
+  const data = await fetchFromJiosaavn({
+    endpoint: endpoints.artistDetails,
+    params: {
       artistId: id,
       n_songs: limit,
       n_albums: 10,
       n_charts: 10,
     },
-    rawArtistPageDetailsSchema,
-  );
+    schema: rawArtistPageDetailsSchema,
+  });
 
   return createArtistDetailPayload(data);
 }

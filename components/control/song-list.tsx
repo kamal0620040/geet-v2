@@ -1,10 +1,10 @@
 "use client";
 
-import { cn, decodeHtmlEntities } from "@/lib/utils";
-import { QueueItem } from "@/lib/queue-manager";
+import { cn, decodeHtmlEntities, getLastImageUrl } from "@/lib/utils";
+import type { QueueItem } from "@/lib/queue-manager";
 import Image from "next/image";
 import { useMusicPlayer } from "@/lib/player-context";
-import { MouseEvent } from "react";
+import type { MouseEvent } from "react";
 
 export function SongList() {
   const { musicManager, songs, toggleFavorite, isFavorite } = useMusicPlayer();
@@ -52,10 +52,11 @@ export function FavoritesList() {
   };
 
   const onPlayAll = () => {
-    if (favoriteSongs.length === 0) return;
+    const firstSong = favoriteSongs[0];
+    if (!firstSong) return;
     musicManager.queueManager.setSongs(favoriteSongs);
     setSongs(favoriteSongs);
-    musicManager.queueManager.setIndex(favoriteSongs[0].id);
+    musicManager.queueManager.setIndex(firstSong.id);
     void musicManager.play().catch(() => {});
   };
 
@@ -131,6 +132,12 @@ export function SongItem({
   onPlay: (item: QueueItem) => void;
   onToggleFavorite: (e: MouseEvent) => void;
 }) {
+  const coverUrl = getLastImageUrl(song.image);
+  const artistNames = song.artists.primary
+    .slice(0, 2)
+    .map((artist) => artist.name)
+    .join(", ");
+
   return (
     <div className="relative">
       <button
@@ -141,24 +148,22 @@ export function SongItem({
         )}
         onClick={() => onPlay(song)}
       >
-        {song.image && (
+        {coverUrl ? (
           <Image
             alt="cover"
-            src={song.image[song.image.length - 1].url}
+            src={coverUrl}
             className="size-12 rounded-md shrink-0"
             width={48}
             height={48}
+            sizes="48px"
           />
-        )}
+        ) : null}
         <div className="min-w-0 flex-1 text-left">
           <p className="text-sm font-medium truncate">
             {decodeHtmlEntities(song.name)}
           </p>
           <p className="text-xs text-purple-200/70 truncate">
-            {song.artists?.primary
-              ?.slice(0, 2)
-              ?.map((e) => e.name)
-              ?.join(", ")}
+            {artistNames}
           </p>
         </div>
       </button>

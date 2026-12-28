@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { resolveLyricsQuerySchema } from "@/lib/lyrics/schemas";
 import { resolveLyrics } from "@/lib/lyrics/resolver";
-import { LyricsQuerySong } from "@/lib/lyrics/types";
-
-export const dynamic = "force-dynamic";
+import type { LyricsQuerySong } from "@/lib/lyrics/types";
+import { jsonData, jsonError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -18,12 +17,7 @@ export async function GET(request: NextRequest) {
     hasLyrics: params.get("hasLyrics") === "true",
   });
 
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, message: "Invalid lyrics query" },
-      { status: 400 },
-    );
-  }
+  if (!parsed.success) return jsonError("Invalid lyrics query", 400);
 
   const query = parsed.data;
   const song: LyricsQuerySong = {
@@ -37,12 +31,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const lyrics = await resolveLyrics(song);
-    return NextResponse.json({ success: true, data: lyrics });
+    return jsonData(lyrics);
   } catch (error) {
     console.error("Failed to resolve lyrics:", error);
-    return NextResponse.json(
-      { success: false, message: "Failed to resolve lyrics" },
-      { status: 502 },
-    );
+    return jsonError("Failed to resolve lyrics", 502);
   }
 }

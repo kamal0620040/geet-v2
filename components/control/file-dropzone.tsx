@@ -109,8 +109,10 @@ export function FileDropzone() {
         };
       });
 
+      const firstSong = newSongs[0];
+      if (!firstSong) return;
       musicManager.queueManager.setSongs(newSongs);
-      musicManager.queueManager.setIndex(newSongs[0].id);
+      musicManager.queueManager.setIndex(firstSong.id);
       setSongs(newSongs);
       void musicManager.play().catch(() => {});
     };

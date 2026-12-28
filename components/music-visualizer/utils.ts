@@ -18,7 +18,7 @@ export const calculateBarData = (
     let sum = 0;
 
     for (let j = 0; j < step && i * step + j < frequencyData.length; j++) {
-      sum += frequencyData[i * step + j];
+      sum += frequencyData[i * step + j] ?? 0;
     }
     data.push(sum / step);
   }
@@ -85,7 +85,7 @@ export const drawWaveform = (
   let x = 0;
 
   for (let i = 0; i < timeDomainData.length; i++) {
-    const v = timeDomainData[i] / 128.0;
+    const v = (timeDomainData[i] ?? 128) / 128.0;
     const y = (v * canvas.height) / 2;
 
     if (i === 0) {

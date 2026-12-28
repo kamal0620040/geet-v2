@@ -1,4 +1,4 @@
-import { Song } from "@/music/data";
+import type { Song } from "@/lib/schemas";
 
 export type QueueItem = Song;
 
@@ -50,7 +50,9 @@ export function createQueueManager(options: QueueManagerOptions): QueueManager {
     if (target >= items.length) target = 0;
     else if (target < 0) target = items.length - 1;
     if (target === currentIndex) return;
-    currentId = items[target].id;
+    const nextSong = items[target];
+    if (!nextSong) return;
+    currentId = nextSong.id;
     onUpdate();
   };
 

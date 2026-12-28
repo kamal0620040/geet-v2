@@ -7,7 +7,7 @@ import {
   rawPlaylistDetailsSchema,
   rawPlaylistSearchResponseSchema,
 } from "@/lib/jiosaavn/schemas";
-import {
+import type {
   JiosaavnSearchArgs,
   PlaylistCatalogItem,
   PlaylistDetail,
@@ -22,20 +22,20 @@ export async function searchPlaylists({
   start: number;
   results: PlaylistCatalogItem[];
 }> {
-  const data = await fetchFromJiosaavn(
-    endpoints.searchPlaylists,
-    {
+  const data = await fetchFromJiosaavn({
+    endpoint: endpoints.searchPlaylists,
+    params: {
       q: query,
       p: page,
       n: limit,
     },
-    rawPlaylistSearchResponseSchema,
-  );
+    schema: rawPlaylistSearchResponseSchema,
+  });
 
   return {
     total: data.total,
     start: data.start,
-    results: data.results.map(createSearchPlaylistPayload),
+    results: data.results.map(createSearchPlaylistPayload).slice(0, limit),
   };
 }
 
@@ -48,15 +48,15 @@ export async function getPlaylist({
   page: number;
   limit: number;
 }): Promise<PlaylistDetail> {
-  const data = await fetchFromJiosaavn(
-    endpoints.playlistDetails,
-    {
+  const data = await fetchFromJiosaavn({
+    endpoint: endpoints.playlistDetails,
+    params: {
       listid: id,
       n: limit,
       p: page,
     },
-    rawPlaylistDetailsSchema,
-  );
+    schema: rawPlaylistDetailsSchema,
+  });
 
   return createPlaylistPayload(data, limit);
 }

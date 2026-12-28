@@ -21,7 +21,7 @@ export function SongInfoPanel({
 
   return (
     <div className="w-full max-w-125 mt-6">
-      <Timeline musicManager={musicManager ?? undefined} durationRef={timelineRef} />
+      <Timeline musicManager={musicManager} durationRef={timelineRef} />
 
       <div className="flex flex-row items-start justify-between gap-3">
         <AnimatePresence mode="wait" initial={false}>

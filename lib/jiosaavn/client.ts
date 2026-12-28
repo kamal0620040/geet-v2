@@ -9,6 +9,9 @@ const ARTIST_DETAILS_ENDPOINT = "artist.getArtistPageDetails";
 const LYRICS_ENDPOINT = "lyrics.getLyrics";
 const SONG_SUGGESTIONS_ENDPOINT = "reco.getreco";
 
+const DEFAULT_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+
 const userAgents = [
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
@@ -30,17 +33,28 @@ const userAgents = [
   "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
   "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36",
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36 Edg/133.0.0.0",
-];
+] satisfies string[];
 
-const randomUserAgent = () =>
-  userAgents[Math.floor(Math.random() * userAgents.length)];
+const randomUserAgent = (): string => {
+  const index = Math.floor(Math.random() * userAgents.length);
+  return userAgents[index] ?? DEFAULT_USER_AGENT;
+};
 
-export const fetchFromJiosaavn = async <T>(
-  endpoint: string,
-  params: Record<string, string | number>,
-  schema: z.ZodType<T>,
-  ctx: string = "web6dot0",
-): Promise<T> => {
+interface FetchFromJiosaavnArgs<T> {
+  endpoint: string;
+  params: Record<string, string | number>;
+  schema: z.ZodType<T>;
+  ctx?: string;
+  revalidateSeconds?: number;
+}
+
+export const fetchFromJiosaavn = async <T>({
+  endpoint,
+  params,
+  schema,
+  ctx = "web6dot0",
+  revalidateSeconds = 300,
+}: FetchFromJiosaavnArgs<T>): Promise<T> => {
   const url = new URL(API_URL);
   url.searchParams.append("__call", endpoint);
   url.searchParams.append("_format", "json");
@@ -54,17 +68,19 @@ export const fetchFromJiosaavn = async <T>(
 
   const response = await fetch(url.toString(), {
     headers: { "User-Agent": randomUserAgent() },
-    next: { revalidate: 0 },
+    next: { revalidate: revalidateSeconds },
   });
 
   if (!response.ok) {
     throw new Error(`JioSaavn API responded with ${response.status}`);
   }
 
-  const payload = await response.json();
+  const payload: unknown = await response.json();
   const result = schema.safeParse(payload);
   if (!result.success) {
-    throw new Error(`JioSaavn API responded with an unexpected shape for ${endpoint}`);
+    throw new Error(
+      `JioSaavn API responded with an unexpected shape for ${endpoint}`,
+    );
   }
   return result.data;
 };
@@ -77,4 +93,4 @@ export const endpoints = {
   artistDetails: ARTIST_DETAILS_ENDPOINT,
   lyrics: LYRICS_ENDPOINT,
   songSuggestions: SONG_SUGGESTIONS_ENDPOINT,
-} as const;
+} satisfies Record<string, string>;

@@ -1,18 +1,11 @@
 import { z } from "zod";
+import { fetchApiEnvelope } from "@/lib/api-client";
 import {
   playlistCatalogItemSchema,
   playlistDetailSchema,
+  type PlaylistCatalogItem,
+  type PlaylistDetail,
 } from "@/lib/schemas";
-
-export type ImageLink = z.infer<typeof playlistCatalogItemSchema>["image"][number];
-
-export type PlaylistCatalogItem = z.infer<typeof playlistCatalogItemSchema>;
-
-export type PlaylistArtist = NonNullable<
-  z.infer<typeof playlistDetailSchema>["artists"]
->[number];
-
-export type PlaylistDetail = z.infer<typeof playlistDetailSchema>;
 
 const playlistSearchEnvelopeSchema = z.object({
   success: z.literal(true),
@@ -28,32 +21,15 @@ const playlistDetailEnvelopeSchema = z.object({
   data: playlistDetailSchema,
 });
 
-async function getJson<T extends z.ZodType<{ success: boolean; data: unknown }>>(
-  url: string,
-  schema: T,
-): Promise<z.infer<T>["data"]> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const parsed = schema.safeParse(payload);
-  if (!parsed.success) {
-    throw new Error("Request failed");
-  }
-
-  return parsed.data.data;
-}
-
 export async function searchPlaylists(
   query: string,
   limit = 10,
 ): Promise<PlaylistCatalogItem[]> {
-  const data = await getJson(
-    `/api/search/playlists?query=${encodeURIComponent(query)}&limit=${limit}`,
-    playlistSearchEnvelopeSchema,
-  );
+  const data = await fetchApiEnvelope({
+    url: `/api/search/playlists?query=${encodeURIComponent(query)}&limit=${limit}`,
+    schema: playlistSearchEnvelopeSchema,
+    label: "playlist search",
+  });
   return data.results;
 }
 
@@ -61,8 +37,9 @@ export async function getPlaylist(
   id: string,
   limit = 50,
 ): Promise<PlaylistDetail> {
-  return getJson(
-    `/api/playlist?id=${encodeURIComponent(id)}&limit=${limit}`,
-    playlistDetailEnvelopeSchema,
-  );
+  return fetchApiEnvelope({
+    url: `/api/playlist?id=${encodeURIComponent(id)}&limit=${limit}`,
+    schema: playlistDetailEnvelopeSchema,
+    label: "playlist",
+  });
 }

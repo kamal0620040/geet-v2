@@ -1,5 +1,9 @@
 import { decodeHtmlEntities } from "@/lib/utils";
-import { LyricLine, LyricWord } from "@/lib/lyrics/types";
+import type {
+  LyricWord,
+  PlainLyricLine,
+  TimedLyricLine,
+} from "@/lib/lyrics/types";
 
 /** Strip decorations that providers don't use, keep version words that change timing. */
 export const cleanTitle = (title: string): string =>
@@ -80,7 +84,7 @@ export const estimateWords = (
 };
 
 /** Merge syllable fragments (part-of-word pieces) back into whole words. */
-export type SyllableFragment = {
+type SyllableFragment = {
   text: string;
   startMs: number;
   endMs: number;
@@ -106,6 +110,7 @@ export const mergeSyllables = (
         text: piece + (endsWithSpace ? " " : ""),
         startMs: fragment.startMs,
         endMs: fragment.endMs,
+        estimated: false,
       });
     }
   }
@@ -115,8 +120,8 @@ export const mergeSyllables = (
 };
 
 /** Parse LRC `[mm:ss.xx]text` (also `[mm:ss]`, multiple stamps per line). */
-export const parseLrc = (lrc: string): LyricLine[] => {
-  const lines: LyricLine[] = [];
+export const parseLrc = (lrc: string): TimedLyricLine[] => {
+  const lines: TimedLyricLine[] = [];
   const stampPattern = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
   for (const rawLine of lrc.split("\n")) {
     const stamps = [...rawLine.matchAll(stampPattern)];
@@ -133,6 +138,8 @@ export const parseLrc = (lrc: string): LyricLine[] => {
         startMs: minutes * 60_000 + seconds * 1000 + fraction,
         endMs: 0,
         words: [],
+        oppositeTurn: false,
+        backgroundText: "",
       });
     }
   }
@@ -142,9 +149,9 @@ export const parseLrc = (lrc: string): LyricLine[] => {
 
 /** Fill endMs from the next line, estimate words where missing, assign ids. */
 export const finalizeLines = (
-  lines: LyricLine[],
+  lines: TimedLyricLine[],
   songDurationMs?: number,
-): LyricLine[] => {
+): TimedLyricLine[] => {
   const sorted = [...lines]
     .filter((line) => line.text.trim().length > 0)
     .sort((a, b) => a.startMs - b.startMs);
@@ -168,7 +175,7 @@ export const finalizeLines = (
 };
 
 /** Plain lyrics from the Geet API: `<br>` separated, blank lines are verses. */
-export const parsePlainLyrics = (raw: string): LyricLine[] =>
+export const parsePlainLyrics = (raw: string): PlainLyricLine[] =>
   decodeHtmlEntities(
     raw
       .replace(/<br\s*\/?>/gi, "\n")
@@ -180,7 +187,4 @@ export const parsePlainLyrics = (raw: string): LyricLine[] =>
     .map((text, index) => ({
       id: `plain-${index}`,
       text,
-      startMs: 0,
-      endMs: 0,
-      words: [],
     }));
