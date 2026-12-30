@@ -1,17 +1,17 @@
 "use client";
 
 import { m } from "framer-motion";
-import Image from "next/image";
+import { ArtworkImage } from "@/components/artwork-image";
 import type { QueueItem } from "@/lib/queue-manager";
 import { getLastImageUrl } from "@/lib/utils";
 
 export function SongDisplaySkeleton() {
   return (
-    <div className="flex flex-row items-center gap-4 mt-4 rounded-xl p-3">
-      <div className="animate-shimmer size-14 shrink-0 rounded-md" />
+    <div className="flex min-w-0 flex-1 flex-row items-center gap-4">
+      <div className="animate-shimmer size-16 shrink-0 rounded-lg" />
       <div className="flex flex-col gap-2">
-        <div className="animate-shimmer h-4 w-44 rounded-md" />
-        <div className="animate-shimmer h-3 w-28 rounded-md" />
+        <div className="animate-shimmer h-5 w-48 rounded-md" />
+        <div className="animate-shimmer h-3.5 w-32 rounded-md" />
       </div>
     </div>
   );
@@ -33,22 +33,20 @@ export function SongDisplay({
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: -10, opacity: 0 }}
       transition={{ ease: "easeInOut", duration: 0.3 }}
-      className="flex flex-1 flex-row items-center gap-3 mt-4 rounded-xl p-3 min-w-0"
+      className="flex min-w-0 flex-1 flex-row items-center gap-4 rounded-xl"
     >
       {coverUrl ? (
-        <Image
+        <ArtworkImage
           src={coverUrl}
           alt="cover"
-          className="size-14 rounded-md"
-          width={56}
-          height={56}
-          sizes="56px"
+          sizes="64px"
+          className="size-16 shrink-0 rounded-lg"
         />
       ) : null}
       <div className="min-w-0">
-        <p className="font-medium truncate">{song.name}</p>
+        <p className="truncate text-base font-medium sm:text-lg">{song.name}</p>
         {song.artists.primary.length > 0 ? (
-          <p className="text-xs text-purple-200/80 truncate">
+          <p className="mt-0.5 truncate text-xs text-purple-200/80 sm:text-sm">
             {song.artists.primary.map((artist, i) => (
               <span key={artist.id}>
                 {i > 0 && ", "}

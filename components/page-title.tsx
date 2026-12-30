@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useMusicPlayer } from "@/lib/player-context";
 
-const DEFAULT_TITLE = "Geet — Neon Music Player";
+const DEFAULT_TITLE = "Geet · Neon Music Player";
 
 export function PageTitle() {
   const { currentSong } = useMusicPlayer();
@@ -14,7 +14,7 @@ export function PageTitle() {
       .map((artist) => artist.name)
       .join(", ");
     document.title = artists
-      ? `${currentSong.name} — ${artists} · Geet`
+      ? `${currentSong.name} · ${artists} · Geet`
       : `${currentSong.name} · Geet`;
     return () => {
       document.title = DEFAULT_TITLE;

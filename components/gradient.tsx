@@ -1,7 +1,6 @@
 "use client";
 
 import { ShaderGradient, ShaderGradientCanvas } from "@shadergradient/react";
-import { m } from "framer-motion";
 
 export interface GradientProps {
   colors?: [string, string, string];
@@ -15,17 +14,17 @@ const defaultColors: [string, string, string] = [
 
 export default function Gradient({ colors = defaultColors }: GradientProps) {
   return (
-    <m.div
-      className="absolute inset-0 z-[-1] pointer-events-none"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{
-        ease: "easeInOut",
-        duration: 1,
-        delay: 0.1,
-      }}
-    >
-      <ShaderGradientCanvas pointerEvents="none">
+    <div className="pointer-events-none absolute inset-0 z-[1] h-full w-full opacity-90">
+      <ShaderGradientCanvas
+        pointerEvents="none"
+        lazyLoad={false}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+        }}
+      >
         <ShaderGradient
           animate="on"
           brightness={1}
@@ -61,6 +60,6 @@ export default function Gradient({ colors = defaultColors }: GradientProps) {
           zoomOut={false}
         />
       </ShaderGradientCanvas>
-    </m.div>
+    </div>
   );
 }

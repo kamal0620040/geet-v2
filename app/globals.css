@@ -317,6 +317,37 @@
     }
   }
 
+  .lyric-loading-line,
+  .artwork-placeholder {
+    background: rgba(255, 255, 255, 0.28);
+    animation: lyric-loading-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes lyric-loading-pulse {
+    0%,
+    100% {
+      opacity: 0.32;
+    }
+    50% {
+      opacity: 0.68;
+    }
+  }
+
+  .lyric-loading-dot {
+    animation: lyric-loading-dot 1.4s ease-in-out infinite;
+  }
+
+  @keyframes lyric-loading-dot {
+    0%,
+    70%,
+    100% {
+      opacity: 0.2;
+    }
+    35% {
+      opacity: 0.75;
+    }
+  }
+
   .eq-slider {
     -webkit-appearance: none;
     appearance: none;
@@ -411,6 +442,13 @@
 
     .animate-shimmer {
       animation: none;
+    }
+
+    .lyric-loading-line,
+    .lyric-loading-dot,
+    .artwork-placeholder {
+      animation: none;
+      opacity: 0.45;
     }
   }
 }

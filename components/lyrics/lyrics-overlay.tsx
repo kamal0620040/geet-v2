@@ -2,8 +2,8 @@
 
 import { m, useReducedMotion } from "framer-motion";
 import { ChevronDown, Heart, RotateCw } from "lucide-react";
-import Image from "next/image";
 import { useEffect } from "react";
+import { ArtworkImage } from "@/components/artwork-image";
 import { useLyrics } from "@/hooks/use-lyrics";
 import { useMusicPlayer } from "@/lib/player-context";
 import { QueueItem } from "@/lib/queue-manager";
@@ -13,7 +13,7 @@ import { LyricsBackdrop } from "@/components/lyrics/lyrics-backdrop";
 import { PlainLyricsView, SyncedLyricsView } from "@/components/lyrics/lyrics-view";
 
 const HEADER_BUTTON =
-  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80";
+  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/25 text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.22)] backdrop-blur-md transition-[background-color,border-color,color,box-shadow,transform] duration-200 hover:border-white/25 hover:bg-white/15 hover:text-white active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80";
 
 export function LyricsOverlay({
   song,
@@ -99,19 +99,17 @@ export function LyricsOverlay({
               type="button"
               aria-label="Close lyrics from artwork"
               onClick={onClose}
-              className="shrink-0 cursor-pointer overflow-hidden rounded-lg bg-white/10 shadow-lg transition-transform duration-200 hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 active:scale-95"
+              className="shrink-0 cursor-pointer overflow-hidden rounded-lg bg-black/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.22)] ring-1 ring-white/15 backdrop-blur-md transition-transform duration-200 hover:scale-[1.04] hover:ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 active:scale-95"
             >
-              <Image
+              <ArtworkImage
                 src={artworkUrl}
                 alt=""
-                width={48}
-                height={48}
                 sizes="48px"
-                className="size-12 object-cover"
+                className="size-12"
               />
             </button>
           ) : (
-            <div className="size-12 shrink-0 rounded-lg bg-white/15" />
+            <div className="size-12 shrink-0 rounded-lg border border-white/15 bg-black/20 backdrop-blur-md" />
           )}
           <div className="min-w-0 flex-1 overflow-hidden">
             <p className="truncate text-[15px] leading-tight font-bold text-white">
@@ -129,9 +127,12 @@ export function LyricsOverlay({
             className={HEADER_BUTTON}
           >
             <Heart
+              aria-hidden="true"
               className={cn(
-                "size-5",
-                favorite && "fill-pink-400 text-pink-400",
+                "size-5 transition-[fill,color,filter,transform] duration-200",
+                favorite
+                  ? "scale-105 fill-white text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.65)]"
+                  : "fill-transparent text-white/90",
               )}
             />
           </button>
@@ -165,24 +166,45 @@ export function LyricsOverlay({
   );
 }
 
+const LOADING_LINES = [
+  { width: "84%", delay: "0ms" },
+  { width: "62%", delay: "140ms" },
+  { width: "76%", delay: "280ms" },
+  { width: "55%", delay: "420ms" },
+  { width: "68%", delay: "560ms" },
+] as const;
+
 function LyricsLoading() {
-  const widths = [86, 63, 77, 52, 72, 59];
   return (
     <output
       aria-label="Loading lyrics"
       aria-busy="true"
-      className="lyrics-reveal flex h-full flex-col justify-center gap-5 px-5 sm:px-8 md:px-12"
+      className="lyrics-reveal flex h-full flex-col justify-center px-5 sm:px-8 md:px-12"
     >
-      {widths.map((width, index) => (
-        <div
-          key={index}
-          className="animate-shimmer h-8 rounded-lg sm:h-9"
-          style={{
-            width: `${width}%`,
-            animationDelay: `${index * 90}ms`,
-          }}
-        />
-      ))}
+      <div className="flex flex-col gap-4">
+        {LOADING_LINES.map((line) => (
+          <div
+            key={line.delay}
+            className="lyric-loading-line h-3.5 rounded-full sm:h-4"
+            style={{
+              width: line.width,
+              animationDelay: line.delay,
+            }}
+          />
+        ))}
+      </div>
+      <div className="mt-8 flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-white/40">
+        <span aria-hidden="true" className="flex items-center gap-1">
+          {[0, 1, 2].map((index) => (
+            <span
+              key={index}
+              className="lyric-loading-dot size-1 rounded-full bg-white/70"
+              style={{ animationDelay: `${index * 160}ms` }}
+            />
+          ))}
+        </span>
+        <span>Loading lyrics</span>
+      </div>
     </output>
   );
 }
@@ -209,7 +231,7 @@ function LyricsError({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
+        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.22)] backdrop-blur-md transition-[background-color,border-color,transform] duration-200 hover:border-white/25 hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
       >
         <RotateCw className="size-4" aria-hidden="true" />
         Retry

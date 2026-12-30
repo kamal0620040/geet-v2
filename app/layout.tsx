@@ -18,7 +18,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 export const metadata: Metadata = {
   metadataBase: new URL("https://geet.vercel.app"),
   title: {
-    default: "Geet — Neon Music Player",
+    default: "Geet · Neon Music Player",
     template: "%s · Geet",
   },
   description:
@@ -39,23 +39,20 @@ export const metadata: Metadata = {
     type: "website",
     url: "https://geet.vercel.app",
     siteName: "Geet",
-    title: "Geet — Neon Music Player",
+    title: "Geet · Neon Music Player",
     description:
       "Stream and search music with a live neon visualizer and equalizer.",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Geet — Neon Music Player",
+    title: "Geet · Neon Music Player",
     description:
       "Stream and search music with a live neon visualizer and equalizer.",
   },
   robots: {
     index: true,
     follow: true,
-  },
-  icons: {
-    icon: "/favicon.ico",
   },
 };
 

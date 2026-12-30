@@ -14,9 +14,9 @@ export function AnimatedTitle({ text }: { text: string }) {
   let index = 0;
 
   return (
-    <h1 className="text-6xl pr-14 font-light leading-[0.95] tracking-[-0.05em] sm:text-7xl md:pr-0 md:text-9xl md:leading-[0.9] md:tracking-[-0.1em]">
+    <h1 className="text-5xl pr-14 font-light leading-[0.95] tracking-[-0.04em] sm:text-6xl sm:tracking-[-0.05em] md:pr-0 md:text-8xl md:leading-[0.9] md:tracking-[-0.08em]">
       {words.map((word) => (
-        <m.span key={word.wordKey} className="inline-block mr-4 break-keep md:mr-8">
+        <m.span key={word.wordKey} className="inline-block mr-3 break-keep sm:mr-5 md:mr-7">
           {word.chars.map((c) => (
             <m.span
               key={c.key}
